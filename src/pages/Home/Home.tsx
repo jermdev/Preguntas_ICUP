@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowDownUp, CheckCircle, HelpCircle, Sparkles } from 'lucide-react';
 import { ApiErrorDisplay, LoadingSpinner } from '../../components/LoadingState';
 import { FilterBar } from '../../components/FilterBar';
@@ -6,36 +6,59 @@ import { QuestionList } from '../../components/QuestionList';
 import { Pagination } from '../../components/Pagination';
 import { useQuestions } from '../../hooks/useQuestions';
 import { useQuestionFilters } from '../../hooks/useQuestionFilters';
+import type { LimitPorPagina } from '../../services/preguntasClient';
+import type { QuestionFilterType } from '../../types/question.types';
 import styles from './Home.module.css';
 
 export const Home: React.FC = () => {
+  const [serverPage, setServerPage] = useState<number>(1);
+  const [serverLimit, setServerLimit] = useState<LimitPorPagina>(10);
+  const [serverTema, setServerTema] = useState<QuestionFilterType>('Todas');
+
   const {
     questions,
+    paginacion,
     loadingState,
     isRefreshing,
     error,
     newCount,
     refetch,
-  } = useQuestions();
+  } = useQuestions({
+    page: serverPage,
+    limit: serverLimit,
+    tema: serverTema !== 'Todas' ? serverTema : undefined,
+  });
 
   const {
     searchTerm,
-    selectedType,
     selectedFrequency,
-    currentPage,
-    pageSize,
-    totalPages,
     setSearchTerm,
-    setSelectedType,
     setSelectedFrequency,
-    setCurrentPage,
-    setPageSize,
-    resetFilters,
-    paginatedQuestions,
-    totalCount,
-    filteredCount,
-    hasActiveFilters,
+    resetFilters: resetLocalFilters,
+    filteredQuestions,
+    hasActiveFilters: hasLocalFilters,
   } = useQuestionFilters(questions);
+
+  const handleTypeChange = (type: QuestionFilterType): void => {
+    setServerTema(type);
+    setServerPage(1);
+  };
+
+  const handlePageSizeChange = (size: number): void => {
+    const validLimit: LimitPorPagina = size === 15 || size === 20 ? size : 10;
+    setServerLimit(validLimit);
+    setServerPage(1);
+  };
+
+  const resetFilters = (): void => {
+    resetLocalFilters();
+    setServerTema('Todas');
+    setServerPage(1);
+  };
+
+  const totalServerCount = paginacion?.totalRegistros ?? questions.length;
+  const totalServerPages = paginacion?.totalPaginas ?? 1;
+  const hasActiveFilters = hasLocalFilters || serverTema !== 'Todas';
 
   return (
     <main className={styles.page}>
@@ -62,7 +85,7 @@ export const Home: React.FC = () => {
                 <HelpCircle size={20} />
               </div>
               <div className={styles.statInfo}>
-                <span className={styles.statValue}>{totalCount}</span>
+                <span className={styles.statValue}>{totalServerCount}</span>
                 <span className={styles.statLabel}>Preguntas Totales</span>
               </div>
             </div>
@@ -104,32 +127,32 @@ export const Home: React.FC = () => {
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
             onSearchClear={() => setSearchTerm('')}
-            selectedType={selectedType}
-            onTypeChange={setSelectedType}
+            selectedType={serverTema}
+            onTypeChange={handleTypeChange}
             selectedFrequency={selectedFrequency}
             onFrequencyChange={setSelectedFrequency}
             onResetFilters={resetFilters}
-            totalCount={totalCount}
-            filteredCount={filteredCount}
+            totalCount={totalServerCount}
+            filteredCount={filteredQuestions.length}
             hasActiveFilters={hasActiveFilters}
             onRefresh={refetch}
             isRefreshing={isRefreshing}
           />
 
           <QuestionList
-            questions={paginatedQuestions}
+            questions={filteredQuestions}
             onResetFilters={resetFilters}
           />
 
-          {filteredCount > 0 && (
+          {totalServerCount > 0 && (
             <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pageSize={pageSize}
-              totalItems={filteredCount}
-              pageSizeOptions={[5, 10, 15, 20]}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={setPageSize}
+              currentPage={serverPage}
+              totalPages={Math.max(1, totalServerPages)}
+              pageSize={serverLimit}
+              totalItems={totalServerCount}
+              pageSizeOptions={[10, 15, 20]}
+              onPageChange={setServerPage}
+              onPageSizeChange={handlePageSizeChange}
             />
           )}
         </>

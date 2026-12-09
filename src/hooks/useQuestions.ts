@@ -1,19 +1,30 @@
 // ============================================================
 // src/hooks/useQuestions.ts
-// Hook que gestiona la carga asíncrona de preguntas desde la API.
-// Incluye soporte para recarga manual sin parpadeos,
-// ordenamiento por fecha descendente (más recientes primero)
-// y preservación de referencias de elementos existentes.
+// Hook que gestiona la carga asíncrona y paginada de preguntas
+// desde `/api/preguntas` mediante `fetchPreguntas`.
 // ============================================================
 
 import { useCallback, useEffect, useState } from 'react';
-import { fetchQuestions } from '../api';
 import type { NormalizedQuestion } from '../api';
+import {
+  fetchPreguntas,
+  type LimitPorPagina,
+  type PaginacionRespuesta,
+  type PreguntaItem,
+} from '../services/preguntasClient';
+import type { QuestionFrequency, QuestionType } from '../types/question.types';
 
 export type LoadingState = 'idle' | 'loading' | 'success' | 'error';
 
+export interface UseQuestionsOptions {
+  page?: number;
+  limit?: LimitPorPagina;
+  tema?: string;
+}
+
 export interface UseQuestionsReturn {
   questions: NormalizedQuestion[];
+  paginacion: PaginacionRespuesta | null;
   loadingState: LoadingState;
   isRefreshing: boolean;
   error: Error | null;
@@ -22,99 +33,127 @@ export interface UseQuestionsReturn {
   refetch: () => Promise<void>;
 }
 
-/**
- * Ordena preguntas de forma descendente por fecha (más recientes primero).
- * Si la fecha no es un ISO válido, recurre a comparación lexicográfica.
- */
-const sortByDateDesc = (a: NormalizedQuestion, b: NormalizedQuestion): number => {
-  const timeA = new Date(a.fecha).getTime();
-  const timeB = new Date(b.fecha).getTime();
+const VALID_TYPES = new Set<QuestionType>([
+  'Pasaje Bíblico',
+  'Deberes como Cristiano',
+  'La realidad mundial',
+  'Otros',
+]);
 
-  if (isNaN(timeA) || isNaN(timeB)) {
-    return b.fecha.localeCompare(a.fecha);
-  }
+const VALID_FREQUENCIES = new Set<QuestionFrequency>([
+  'Primera vez que tengo esta duda',
+  'Pocas veces',
+  'A menudo',
+  'Con frecuencia',
+]);
 
-  return timeB - timeA;
-};
+function mapPreguntaToNormalized(item: PreguntaItem): NormalizedQuestion {
+  const type: QuestionType = VALID_TYPES.has(item.Tema_pregunta as QuestionType)
+    ? (item.Tema_pregunta as QuestionType)
+    : 'Otros';
 
-export const useQuestions = (): UseQuestionsReturn => {
+  const frequency: QuestionFrequency = VALID_FREQUENCIES.has(
+    item.Frecuecia_pregunta as QuestionFrequency,
+  )
+    ? (item.Frecuecia_pregunta as QuestionFrequency)
+    : 'Pocas veces';
+
+  return {
+    id: String(item.id),
+    fecha: item.Fecha_Respuesta,
+    question: item.pregunta.trim(),
+    type,
+    frequency,
+  };
+}
+
+export const useQuestions = (
+  options: UseQuestionsOptions = {},
+): UseQuestionsReturn => {
+  const page = options.page ?? 1;
+  const limit = options.limit ?? 10;
+  const tema = options.tema;
+
   const [questions, setQuestions] = useState<NormalizedQuestion[]>([]);
+  const [paginacion, setPaginacion] = useState<PaginacionRespuesta | null>(null);
   const [loadingState, setLoadingState] = useState<LoadingState>('idle');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
   const [newCount, setNewCount] = useState<number>(0);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const load = useCallback(async (isManualRefresh = false): Promise<void> => {
-    if (isManualRefresh) {
-      setIsRefreshing(true);
-    } else {
-      setLoadingState('loading');
-    }
-    setError(null);
+  const load = useCallback(
+    async (isManualRefresh = false): Promise<void> => {
+      if (isManualRefresh) {
+        setIsRefreshing(true);
+      } else {
+        setLoadingState('loading');
+      }
+      setError(null);
 
-    const result = await fetchQuestions();
+      try {
+        const response = await fetchPreguntas(page, limit, tema);
+        const incoming = response.data
+          .map(mapPreguntaToNormalized)
+          .filter((q) => q.question.length > 0);
 
-    if (result.ok) {
-      const incoming = [...result.data].sort(sortByDateDesc);
+        setPaginacion(response.paginacion);
 
-      setQuestions((prevQuestions) => {
-        // En la primera carga, retornamos directamente los datos ordenados
-        if (prevQuestions.length === 0) {
-          return incoming;
-        }
-
-        // Mapear elementos previos para reutilizar referencias de objetos idénticos
-        const existingMap = new Map<string, NormalizedQuestion>(
-          prevQuestions.map((q) => [q.id, q]),
-        );
-
-        let hasChanges = false;
-        let detectedNew = 0;
-
-        const merged: NormalizedQuestion[] = incoming.map((item) => {
-          const existing = existingMap.get(item.id);
-
-          if (existing) {
-            // Si el contenido no cambió, conservamos la misma referencia de memoria
-            if (
-              existing.question === item.question &&
-              existing.type === item.type &&
-              existing.frequency === item.frequency &&
-              existing.fecha === item.fecha
-            ) {
-              return existing;
-            }
-            hasChanges = true;
-            return item;
+        setQuestions((prevQuestions) => {
+          if (prevQuestions.length === 0) {
+            return incoming;
           }
 
-          // Es una pregunta completamente nueva
-          hasChanges = true;
-          detectedNew++;
-          return item;
+          const existingMap = new Map<string, NormalizedQuestion>(
+            prevQuestions.map((q) => [q.id, q]),
+          );
+
+          let hasChanges = false;
+          let detectedNew = 0;
+
+          const merged: NormalizedQuestion[] = incoming.map((item) => {
+            const existing = existingMap.get(item.id);
+
+            if (existing) {
+              if (
+                existing.question === item.question &&
+                existing.type === item.type &&
+                existing.frequency === item.frequency &&
+                existing.fecha === item.fecha
+              ) {
+                return existing;
+              }
+              hasChanges = true;
+              return item;
+            }
+
+            hasChanges = true;
+            detectedNew++;
+            return item;
+          });
+
+          if (!hasChanges && merged.length === prevQuestions.length) {
+            return prevQuestions;
+          }
+
+          setNewCount(detectedNew);
+          return merged;
         });
 
-        if (!hasChanges && merged.length === prevQuestions.length) {
-          // Si no hubo cambios ni preguntas nuevas, conservamos el array previo idéntico
-          return prevQuestions;
+        setLastUpdated(new Date());
+        setLoadingState('success');
+      } catch (err) {
+        const normalizedError = err instanceof Error ? err : new Error(String(err));
+        setError(normalizedError);
+        if (!isManualRefresh) {
+          setLoadingState('error');
         }
-
-        setNewCount(detectedNew);
-        return merged.sort(sortByDateDesc);
-      });
-
-      setLastUpdated(new Date());
-      setLoadingState('success');
-    } else {
-      setError(result.error);
-      if (!isManualRefresh) {
-        setLoadingState('error');
+      } finally {
+        setIsRefreshing(false);
       }
-    }
-
-    setIsRefreshing(false);
-  }, []);
+    },
+    [page, limit, tema],
+  );
 
   useEffect(() => {
     void load(false);
@@ -126,6 +165,7 @@ export const useQuestions = (): UseQuestionsReturn => {
 
   return {
     questions,
+    paginacion,
     loadingState,
     isRefreshing,
     error,
