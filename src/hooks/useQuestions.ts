@@ -48,8 +48,9 @@ const VALID_FREQUENCIES = new Set<QuestionFrequency>([
 ]);
 
 function mapPreguntaToNormalized(item: PreguntaItem): NormalizedQuestion {
-  const type: QuestionType = VALID_TYPES.has(item.Tema_pregunta as QuestionType)
-    ? (item.Tema_pregunta as QuestionType)
+  const rawType = item.Tema_pregunta.trim();
+  const type: QuestionType = VALID_TYPES.has(rawType as QuestionType)
+    ? (rawType as QuestionType)
     : 'Otros';
 
   const frequency: QuestionFrequency = VALID_FREQUENCIES.has(
@@ -63,6 +64,7 @@ function mapPreguntaToNormalized(item: PreguntaItem): NormalizedQuestion {
     fecha: item.Fecha_Respuesta,
     question: item.pregunta.trim(),
     type,
+    rawType: rawType || undefined,
     frequency,
   };
 }
@@ -118,6 +120,7 @@ export const useQuestions = (
               if (
                 existing.question === item.question &&
                 existing.type === item.type &&
+                existing.rawType === item.rawType &&
                 existing.frequency === item.frequency &&
                 existing.fecha === item.fecha
               ) {

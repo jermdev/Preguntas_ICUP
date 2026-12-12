@@ -14,10 +14,9 @@
   justify-content: center;
   text-align: center;
   padding: var(--space-2xl) var(--space-lg);
-  background-color: var(--bg-glass-card);
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-xl);
-  backdrop-filter: blur(12px);
+  background-color: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
   margin: var(--space-lg) 0;
   animation: fadeIn var(--transition-normal) ease-out;
 }
@@ -27,22 +26,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: var(--radius-full);
-  background: var(--gradient-brand-subtle);
-  color: var(--color-primary);
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  color: var(--accent-primary);
   margin-bottom: var(--space-md);
 }
 
 .icon {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
 }
 
 .title {
+  font-family: var(--font-sans);
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   margin-bottom: var(--space-xs);
 }
@@ -62,16 +63,15 @@
   padding: 0.65rem 1.25rem;
   font-size: 0.875rem;
   font-weight: 500;
-  border-radius: var(--radius-full);
-  background: var(--gradient-brand);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-primary);
   color: var(--text-inverse);
-  box-shadow: var(--shadow-md);
-  transition: all var(--transition-normal);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .resetButton:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-glow);
+  background-color: var(--accent-primary-hover);
+  transform: translateY(-1px);
 }
 
 .resetButton:active {

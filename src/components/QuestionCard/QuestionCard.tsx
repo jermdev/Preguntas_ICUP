@@ -2,25 +2,14 @@ import React from 'react';
 import { CalendarDays } from 'lucide-react';
 import type { NormalizedQuestion } from '../../api';
 import { Badge } from '../Badge';
+import { formatQuestionDate } from '../../utils/formatDate';
 import styles from './QuestionCard.module.css';
 
 export interface QuestionCardProps {
   question: NormalizedQuestion;
+  onSelect?: (question: NormalizedQuestion) => void;
   style?: React.CSSProperties;
   className?: string;
-}
-
-/** Formatea una fecha ISO a "13 nov. 2026" en español */
-function formatDate(isoDate: string): string {
-  try {
-    return new Intl.DateTimeFormat('es-ES', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(new Date(isoDate));
-  } catch {
-    return isoDate;
-  }
 }
 
 /**
@@ -28,28 +17,46 @@ function formatDate(isoDate: string): string {
  * React evita volver a renderizar el componente.
  */
 export const QuestionCard = React.memo<QuestionCardProps>(
-  ({ question, style, className = '' }) => {
+  ({ question, onSelect, style, className = '' }) => {
+    const handleClick = (): void => {
+      onSelect?.(question);
+    };
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onSelect?.(question);
+      }
+    };
+
     return (
       <article
         className={`${styles.card} ${className}`}
         style={style}
-        aria-label={`Pregunta: ${question.question}`}
+        role="button"
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        aria-label={`Ver detalle de la pregunta: ${question.question}`}
       >
-        <div className={styles.header}>
-          <div className={styles.badgesGroup}>
+        <div className={styles.topBlock}>
+          <div className={styles.header}>
             <Badge variant="type" value={question.type} size="sm" />
             <Badge variant="frequency" value={question.frequency} size="sm" />
           </div>
-        </div>
 
-        <div className={styles.questionBody}>
-          <h3 className={styles.questionText}>{question.question}</h3>
+          <div className={styles.questionBody}>
+            <h3 className={styles.questionText}>{question.question}</h3>
+          </div>
         </div>
 
         <footer className={styles.footer}>
           <span className={styles.dateTag}>
             <CalendarDays size={12} aria-hidden="true" />
-            <span>{formatDate(question.fecha)}</span>
+            <span>{formatQuestionDate(question.fecha)}</span>
+          </span>
+          <span className={styles.readMore} aria-hidden="true">
+            Leer detalle →
           </span>
         </footer>
       </article>

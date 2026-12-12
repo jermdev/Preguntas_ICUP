@@ -15,6 +15,7 @@ import styles from './Badge.module.css';
 interface BadgeTypeProps {
   variant: 'type';
   value: QuestionType;
+  label?: string;
   size?: 'sm' | 'md';
 }
 
@@ -26,10 +27,12 @@ interface BadgeFrequencyProps {
 
 export type BadgeProps = BadgeTypeProps | BadgeFrequencyProps;
 
-export const Badge: React.FC<BadgeProps> = ({ variant, value, size = 'sm' }) => {
+export const Badge: React.FC<BadgeProps> = (props) => {
+  const { variant, value, size = 'sm' } = props;
   const sizeClass = size === 'md' ? styles.badgeMd : styles.badgeSm;
 
   if (variant === 'type') {
+    const displayLabel = props.label ?? value;
     let typeClass: string;
     let Icon: React.ElementType;
 
@@ -58,7 +61,7 @@ export const Badge: React.FC<BadgeProps> = ({ variant, value, size = 'sm' }) => 
     return (
       <span className={`${styles.badge} ${sizeClass} ${typeClass}`}>
         <Icon className={styles.icon} aria-hidden="true" />
-        <span>{value}</span>
+        <span>{displayLabel}</span>
       </span>
     );
   }

@@ -11,7 +11,7 @@
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -32,20 +32,21 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--radius-full);
-  background: var(--gradient-brand-subtle);
-  border: 1px solid var(--border-card-hover);
-  color: var(--color-primary);
-  font-size: 0.8rem;
-  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-secondary-bg);
+  border: 1px solid rgba(200, 138, 54, 0.24);
+  color: var(--accent-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
   margin-bottom: var(--space-md);
 }
 
 .heroTitle {
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
+  font-size: clamp(1.75rem, 4vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: var(--line-height-tight);
   color: var(--text-primary);
   margin-bottom: var(--space-sm);
@@ -53,41 +54,31 @@
 }
 
 .gradientText {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--accent-primary);
 }
 
-.heroSubtitle {
-  font-size: 1.05rem;
-  color: var(--text-secondary);
-  max-width: 620px;
-  line-height: var(--line-height-relaxed);
-  margin-bottom: var(--space-lg);
-}
+
 
 .statsRow {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-md);
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
 }
 
 .statCard {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 0.65rem 1.15rem;
+  padding: 0.65rem 1.1rem;
   border-radius: var(--radius-md);
-  background: var(--bg-glass-card);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-sm);
 }
 
 .statIconWrapper {
-  color: var(--color-primary);
+  color: var(--accent-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,14 +91,15 @@
 }
 
 .statValue {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-  line-height: 1;
+  line-height: 1.1;
 }
 
 .statLabel {
-  font-size: 0.725rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;

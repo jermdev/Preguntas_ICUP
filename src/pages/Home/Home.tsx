@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowDownUp, CheckCircle, HelpCircle, Sparkles } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { ApiErrorDisplay, LoadingSpinner } from '../../components/LoadingState';
 import { FilterBar } from '../../components/FilterBar';
 import { QuestionList } from '../../components/QuestionList';
+import { QuestionDetailModal } from '../../components/QuestionDetailModal';
 import { Pagination } from '../../components/Pagination';
 import { useQuestions } from '../../hooks/useQuestions';
 import { useQuestionFilters } from '../../hooks/useQuestionFilters';
+import type { NormalizedQuestion } from '../../api';
 import type { LimitPorPagina } from '../../services/preguntasClient';
 import type { QuestionFilterType } from '../../types/question.types';
 import styles from './Home.module.css';
@@ -14,6 +16,7 @@ export const Home: React.FC = () => {
   const [serverPage, setServerPage] = useState<number>(1);
   const [serverLimit, setServerLimit] = useState<LimitPorPagina>(10);
   const [serverTema, setServerTema] = useState<QuestionFilterType>('Todas');
+  const [selectedQuestion, setSelectedQuestion] = useState<NormalizedQuestion | null>(null);
 
   const {
     questions,
@@ -63,50 +66,24 @@ export const Home: React.FC = () => {
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
-        <div className={styles.heroPill}>
-          <Sparkles size={14} aria-hidden="true" />
-          <span>Consultas en Tiempo Real · Paginadas</span>
-        </div>
 
         <h1 className={styles.heroTitle}>
           Visualización y Exploración de{' '}
-          <span className={styles.gradientText}>Preguntas Frecuentes</span>
+          <span className={styles.gradientText}>Preguntas de ICUP</span>
         </h1>
 
-        <p className={styles.heroSubtitle}>
-          Consulta ágil, filtrado en tiempo real y navegación paginada. Las preguntas
-          más recientes se ubican al principio automáticamente.
-        </p>
 
         {loadingState === 'success' && (
           <div className={styles.statsRow}>
-            <div className={styles.statCard}>
-              <div className={styles.statIconWrapper}>
-                <HelpCircle size={20} />
-              </div>
-              <div className={styles.statInfo}>
-                <span className={styles.statValue}>{totalServerCount}</span>
-                <span className={styles.statLabel}>Preguntas Totales</span>
-              </div>
-            </div>
-
-            <div className={styles.statCard}>
-              <div className={styles.statIconWrapper}>
-                <ArrowDownUp size={20} />
-              </div>
-              <div className={styles.statInfo}>
-                <span className={styles.statValue}>Recientes</span>
-                <span className={styles.statLabel}>Primero</span>
-              </div>
-            </div>
+            
 
             {newCount > 0 && (
-              <div className={styles.statCard} style={{ borderColor: 'var(--border-focus)' }}>
-                <div className={styles.statIconWrapper} style={{ color: 'var(--badge-type-boolean-text)' }}>
+              <div className={styles.statCard} style={{ borderColor: 'var(--accent-primary)' }}>
+                <div className={styles.statIconWrapper} style={{ color: 'var(--status-success-text)' }}>
                   <CheckCircle size={20} />
                 </div>
                 <div className={styles.statInfo}>
-                  <span className={styles.statValue} style={{ color: 'var(--badge-type-boolean-text)' }}>
+                  <span className={styles.statValue} style={{ color: 'var(--status-success-text)' }}>
                     +{newCount}
                   </span>
                   <span className={styles.statLabel}>Nuevas añadidas</span>
@@ -141,7 +118,13 @@ export const Home: React.FC = () => {
 
           <QuestionList
             questions={filteredQuestions}
+            onSelectQuestion={setSelectedQuestion}
             onResetFilters={resetFilters}
+          />
+
+          <QuestionDetailModal
+            question={selectedQuestion}
+            onClose={() => setSelectedQuestion(null)}
           />
 
           {totalServerCount > 0 && (

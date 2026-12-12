@@ -6,11 +6,13 @@ import styles from './QuestionList.module.css';
 
 interface QuestionListProps {
   questions: NormalizedQuestion[];
+  onSelectQuestion?: (question: NormalizedQuestion) => void;
   onResetFilters?: () => void;
 }
 
 export const QuestionList: React.FC<QuestionListProps> = ({
   questions,
+  onSelectQuestion,
   onResetFilters,
 }) => {
   // Mantiene registro persistente de las tarjetas que ya fueron visualizadas
@@ -59,7 +61,7 @@ export const QuestionList: React.FC<QuestionListProps> = ({
               className={`${styles.cardItem} ${isNew ? styles.cardItemNew : ''}`}
               style={animationDelay ? { animationDelay } : undefined}
             >
-              <QuestionCard question={question} />
+              <QuestionCard question={question} onSelect={onSelectQuestion} />
             </div>
           );
         })}

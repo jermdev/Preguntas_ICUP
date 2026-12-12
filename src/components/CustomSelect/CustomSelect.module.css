@@ -3,37 +3,32 @@
   display: inline-block;
 }
 
-/* ── Botón Disparador (Trigger) ─────────────────────────── */
 .triggerButton {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
   min-width: 175px;
-  padding: 0.6rem 0.85rem;
-  font-size: 0.85rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--text-primary);
-  background: var(--bg-glass-input);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(10px);
+  border-radius: 6px;
   cursor: pointer;
-  transition: all var(--transition-normal);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
   user-select: none;
 }
 
 .triggerButton:hover {
-  border-color: var(--border-focus);
-  background: var(--bg-surface);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
 }
 
 .triggerOpen {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
-  background: var(--bg-surface);
+  border-color: var(--accent-primary);
+  background-color: var(--bg-surface);
 }
 
 .triggerContent {
@@ -46,9 +41,9 @@
 }
 
 .leadingIcon {
-  width: 0.95rem;
-  height: 0.95rem;
-  color: var(--color-primary);
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--accent-primary);
   flex-shrink: 0;
 }
 
@@ -59,33 +54,32 @@
 
 .selectedText {
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .chevronIcon {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 0.9rem;
+  height: 0.9rem;
   color: var(--text-muted);
   flex-shrink: 0;
-  transition: transform var(--transition-normal);
+  transition: transform var(--transition-fast);
 }
 
 .chevronRotated {
   transform: rotate(180deg);
-  color: var(--color-primary);
+  color: var(--accent-primary);
 }
 
-/* ── Menú Desplegable Minimalista ───────────────────────── */
 @keyframes menuEnter {
   0% {
     opacity: 0;
-    transform: translateY(-8px) scale(0.97);
+    transform: translateY(-6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -99,55 +93,51 @@
   max-height: 280px;
   overflow-y: auto;
   padding: 0.35rem;
-  background: var(--bg-glass-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-lg), 0 10px 25px -5px rgba(0, 0, 0, 0.15);
-  animation: menuEnter 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  animation: menuEnter 160ms ease-out forwards;
   list-style: none;
   margin: 0;
 }
 
-/* ── Opción de la lista ─────────────────────────────────── */
 .optionItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
   width: 100%;
-  padding: 0.55rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   font-size: 0.835rem;
   font-weight: 500;
   color: var(--text-secondary);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
   text-align: left;
   border: none;
   background: transparent;
 }
 
 .optionItem:hover {
-  background: var(--gradient-brand-subtle);
-  color: var(--color-primary);
-  transform: translateX(2px);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 .optionSelected {
-  background: var(--gradient-brand-subtle);
-  color: var(--color-primary);
+  background-color: var(--bg-subtle);
+  color: var(--accent-primary);
   font-weight: 700;
 }
 
 .checkIcon {
   width: 0.85rem;
   height: 0.85rem;
-  color: var(--color-primary);
+  color: var(--accent-primary);
   flex-shrink: 0;
 }
 
-/* ── Scrollbar minimalista para el menú ─────────────────── */
 .dropdownMenu::-webkit-scrollbar {
   width: 5px;
 }
@@ -157,11 +147,10 @@
 }
 
 .dropdownMenu::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
+  background: var(--border-strong);
   border-radius: var(--radius-full);
 }
 
-/* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 640px) {
   .selectContainer {
     width: 100%;

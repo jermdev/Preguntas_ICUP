@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Layers, RefreshCw, RotateCcw } from 'lucide-react';
+import { Clock, RefreshCw, RotateCcw } from 'lucide-react';
 import type {
   QuestionFilterFrequency,
   QuestionFilterType,
@@ -65,18 +65,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       />
 
       <div className={styles.controlsRow}>
-        <div className={styles.selectsGroup}>
-          {/* Menú desplegable minimalista de Categoría */}
-          <CustomSelect<QuestionFilterType>
-            prefixLabel="Categoría"
-            value={selectedType}
-            options={CATEGORY_OPTIONS}
-            onChange={onTypeChange}
-            icon={<Layers size={14} aria-hidden="true" />}
-            ariaLabel="Filtrar por categoría de pregunta"
-          />
+        <div className={styles.chipsGroup} role="group" aria-label="Filtrar por categoría">
+          {CATEGORY_OPTIONS.map((option) => {
+            const isActive = selectedType === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                className={`${styles.categoryChip} ${isActive ? styles.categoryChipActive : ''}`}
+                onClick={() => onTypeChange(option.value)}
+                aria-pressed={isActive}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Menú desplegable minimalista de Frecuencia */}
+        <div className={styles.secondaryControls}>
           <CustomSelect<QuestionFilterFrequency>
             prefixLabel="Frecuencia"
             value={selectedFrequency}
@@ -94,35 +100,35 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               title="Restablecer todos los filtros"
             >
               <RotateCcw className={styles.resetIcon} aria-hidden="true" />
-              <span>Limpiar filtros</span>
+              <span>Limpiar</span>
             </button>
           )}
         </div>
+      </div>
 
-        <div className={styles.actionsGroup}>
-          {onRefresh && (
-            <button
-              type="button"
-              className={styles.refreshButton}
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              title="Recargar preguntas desde la API para consultar novedades"
-              aria-label="Recargar preguntas"
-            >
-              <RefreshCw
-                className={`${styles.refreshIcon} ${isRefreshing ? styles.spinning : ''}`}
-                aria-hidden="true"
-              />
-              <span>{isRefreshing ? 'Actualizando…' : 'Recargar'}</span>
-            </button>
-          )}
+      <div className={styles.metaRow}>
+        <p className={styles.counter}>
+          Mostrando{' '}
+          <span className={styles.counterHighlight}>{filteredCount}</span> de{' '}
+          <span>{totalCount}</span> preguntas
+        </p>
 
-          <p className={styles.counter}>
-            Mostrando{' '}
-            <span className={styles.counterHighlight}>{filteredCount}</span> de{' '}
-            <span>{totalCount}</span> preguntas
-          </p>
-        </div>
+        {onRefresh && (
+          <button
+            type="button"
+            className={styles.refreshButton}
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            title="Recargar preguntas desde la API para consultar novedades"
+            aria-label="Recargar preguntas"
+          >
+            <RefreshCw
+              className={`${styles.refreshIcon} ${isRefreshing ? styles.spinning : ''}`}
+              aria-hidden="true"
+            />
+            <span>{isRefreshing ? 'Actualizando…' : 'Recargar'}</span>
+          </button>
+        )}
       </div>
     </section>
   );

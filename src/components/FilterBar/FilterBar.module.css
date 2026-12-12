@@ -5,11 +5,10 @@
   flex-direction: column;
   gap: var(--space-md);
   padding: var(--space-lg);
-  background: var(--bg-glass-card);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-sm);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
   margin-bottom: var(--space-xl);
   transition: border-color var(--transition-normal);
 }
@@ -22,49 +21,94 @@
   gap: var(--space-md);
 }
 
-.selectsGroup {
+.chipsGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
-.actionsGroup {
+.categoryChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.85rem;
+  font-family: var(--font-sans);
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+  user-select: none;
+}
+
+.categoryChip:hover:not(.categoryChipActive) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.categoryChipActive {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #FAFAFA;
+}
+
+.secondaryControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.metaRow {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  justify-content: space-between;
   flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .counter {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .counterHighlight {
   font-weight: 700;
-  color: var(--color-primary);
+  color: var(--accent-primary);
 }
 
 .resetButton {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  padding: 0.55rem 0.85rem;
-  font-size: 0.825rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--text-secondary);
-  background-color: var(--bg-glass);
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  border-radius: 6px;
+  transition:
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    background-color var(--transition-fast);
   cursor: pointer;
 }
 
 .resetButton:hover:not(:disabled) {
-  color: var(--badge-freq-daily-text);
-  border-color: var(--badge-freq-daily-border);
-  background-color: var(--badge-freq-daily-bg);
+  color: var(--status-error-text);
+  border-color: var(--status-error-border);
+  background-color: var(--status-error-bg);
 }
 
 .resetButton:disabled {
@@ -73,46 +117,47 @@
 }
 
 .resetIcon {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
-/* ── Botón de Recarga ──────────────────────────────────── */
 .refreshButton {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.55rem 0.95rem;
-  font-size: 0.825rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  background: var(--gradient-brand-subtle);
-  border: 1px solid var(--border-card-hover);
-  border-radius: var(--radius-md);
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--accent-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
   cursor: pointer;
-  transition: all var(--transition-normal);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
   user-select: none;
 }
 
 .refreshButton:hover:not(:disabled) {
-  background: var(--color-primary);
-  color: #ffffff;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #FAFAFA;
 }
 
 .refreshButton:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .refreshButton:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
 .refreshIcon {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.85rem;
+  height: 0.85rem;
   transition: transform var(--transition-fast);
 }
 
@@ -130,22 +175,17 @@
 }
 
 @media (max-width: 640px) {
+  .filterBar {
+    padding: var(--space-md);
+  }
+
   .controlsRow {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .selectsGroup {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .actionsGroup {
-    justify-content: space-between;
+  .secondaryControls {
     width: 100%;
-  }
-
-  .refreshButton {
-    justify-content: center;
+    justify-content: space-between;
   }
 }

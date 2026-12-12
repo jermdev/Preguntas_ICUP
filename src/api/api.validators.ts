@@ -154,6 +154,7 @@ export function normalizeQuestion(raw: RawApiQuestion): NormalizedQuestion {
     fecha: raw.fecha,
     question: raw[API_FIELD_QUESTION].trim(),
     type,
+    rawType: rawType.trim() || undefined,
     frequency,
   };
 }

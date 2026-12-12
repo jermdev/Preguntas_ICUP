@@ -3,10 +3,10 @@
   top: 0;
   z-index: 50;
   width: 100%;
-  background: var(--bg-glass-header);
+  background-color: var(--bg-glass-header);
   border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: blur(16px);
-  transition: all var(--transition-normal);
+  backdrop-filter: blur(12px);
+  transition: background-color var(--transition-normal), border-color var(--transition-normal);
 }
 
 .inner {
@@ -30,18 +30,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-md);
-  background: var(--gradient-brand);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-primary);
+  color: var(--text-inverse);
   flex-shrink: 0;
 }
 
 .logoIcon {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 .brandInfo {
@@ -50,8 +49,10 @@
 }
 
 .brandTitle {
-  font-size: 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   line-height: var(--line-height-tight);
   display: flex;
@@ -61,18 +62,19 @@
 
 .badgeReadOnly {
   font-size: 0.675rem;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
   padding: 0.15rem 0.45rem;
-  border-radius: var(--radius-full);
-  background: var(--gradient-brand-subtle);
-  color: var(--color-primary);
-  border: 1px solid var(--border-card-hover);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
 }
 
 .brandSubtitle {
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .actions {
@@ -95,12 +97,12 @@
   }
 
   .logoIconWrapper {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.15rem;
+    height: 2.15rem;
   }
 
   .logoIcon {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.15rem;
+    height: 1.15rem;
   }
 }
