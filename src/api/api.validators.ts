@@ -4,7 +4,8 @@
 // No se usan librerías externas: guards tipadas puras.
 // ============================================================
 
-import type { QuestionFrequency, QuestionType } from '../types/question.types';
+import type { QuestionFrequency } from '../types/question.types';
+import { parsearCategoria } from '../../shared/categorias';
 import { InvalidDataError, EmptyResponseError } from './api.errors';
 import {
   API_FIELD_FREQUENCY,
@@ -13,14 +14,7 @@ import {
 } from './api.types';
 import type { NormalizedQuestion, RawApiQuestion, RawApiResponse } from './api.types';
 
-// ── Conjuntos de valores válidos (alineados con la API real) ─
-
-const VALID_TYPES = new Set<QuestionType>([
-  'Pasaje Bíblico',
-  'Deberes como Cristiano',
-  'La realidad mundial',
-  'Otros',
-]);
+// ── Valores válidos de frecuencia (alineados con la API real) ─
 
 const VALID_FREQUENCIES = new Set<QuestionFrequency>([
   'Primera vez que tengo esta duda',
@@ -30,10 +24,6 @@ const VALID_FREQUENCIES = new Set<QuestionFrequency>([
 ]);
 
 // ── Type Guards ──────────────────────────────────────────────
-
-function isValidQuestionType(value: unknown): value is QuestionType {
-  return typeof value === 'string' && (VALID_TYPES as Set<string>).has(value);
-}
 
 function isValidFrequency(value: unknown): value is QuestionFrequency {
   return typeof value === 'string' && (VALID_FREQUENCIES as Set<string>).has(value);
@@ -131,12 +121,11 @@ export function normalizeQuestion(raw: RawApiQuestion): NormalizedQuestion {
   const rawType = raw[API_FIELD_TYPE];
   const rawFreq = raw[API_FIELD_FREQUENCY];
 
-  let type: QuestionType = 'Otros';
-  if (isValidQuestionType(rawType)) {
-    type = rawType;
-  } else {
+  const { type, types, customCategory } = parsearCategoria(rawType);
+
+  if (customCategory) {
     console.warn(
-      `[API] Tipo de pregunta desconocido: "${rawType}". Se usará "Otros" como fallback.`,
+      `[API] Categoría específica detectada: "${customCategory}". Se clasifica como "Otros".`,
     );
   }
 
@@ -154,7 +143,8 @@ export function normalizeQuestion(raw: RawApiQuestion): NormalizedQuestion {
     fecha: raw.fecha,
     question: raw[API_FIELD_QUESTION].trim(),
     type,
-    rawType: rawType.trim() || undefined,
+    types,
+    customCategory,
     frequency,
   };
 }

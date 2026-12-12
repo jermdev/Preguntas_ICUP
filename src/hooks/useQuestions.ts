@@ -12,7 +12,8 @@ import {
   type PaginacionRespuesta,
   type PreguntaItem,
 } from '../services/preguntasClient';
-import type { QuestionFrequency, QuestionType } from '../types/question.types';
+import type { QuestionFrequency } from '../types/question.types';
+import { normalizarClaveCategoria, parsearCategoria } from '../../shared/categorias';
 
 export type LoadingState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -33,38 +34,28 @@ export interface UseQuestionsReturn {
   refetch: () => Promise<void>;
 }
 
-const VALID_TYPES = new Set<QuestionType>([
-  'Pasaje Bíblico',
-  'Deberes como Cristiano',
-  'La realidad mundial',
-  'Otros',
-]);
-
-const VALID_FREQUENCIES = new Set<QuestionFrequency>([
-  'Primera vez que tengo esta duda',
-  'Pocas veces',
-  'A menudo',
-  'Con frecuencia',
+const NORMALIZED_FREQUENCY_MAP = new Map<string, QuestionFrequency>([
+  ['primera vez que tengo esta duda', 'Primera vez que tengo esta duda'],
+  ['primera vez', 'Primera vez que tengo esta duda'],
+  ['pocas veces', 'Pocas veces'],
+  ['a menudo', 'A menudo'],
+  ['con frecuencia', 'Con frecuencia'],
 ]);
 
 function mapPreguntaToNormalized(item: PreguntaItem): NormalizedQuestion {
-  const rawType = item.Tema_pregunta.trim();
-  const type: QuestionType = VALID_TYPES.has(rawType as QuestionType)
-    ? (rawType as QuestionType)
-    : 'Otros';
+  const { type, types, customCategory } = parsearCategoria(item.Tema_pregunta);
 
-  const frequency: QuestionFrequency = VALID_FREQUENCIES.has(
-    item.Frecuecia_pregunta as QuestionFrequency,
-  )
-    ? (item.Frecuecia_pregunta as QuestionFrequency)
-    : 'Pocas veces';
+  const frequency: QuestionFrequency =
+    NORMALIZED_FREQUENCY_MAP.get(normalizarClaveCategoria(item.Frecuecia_pregunta)) ??
+    'Pocas veces';
 
   return {
     id: String(item.id),
     fecha: item.Fecha_Respuesta,
     question: item.pregunta.trim(),
     type,
-    rawType: rawType || undefined,
+    types,
+    customCategory,
     frequency,
   };
 }
@@ -102,7 +93,8 @@ export const useQuestions = (
         setPaginacion(response.paginacion);
 
         setQuestions((prevQuestions) => {
-          if (prevQuestions.length === 0) {
+          if (!isManualRefresh || prevQuestions.length === 0) {
+            setNewCount(0);
             return incoming;
           }
 
@@ -120,7 +112,7 @@ export const useQuestions = (
               if (
                 existing.question === item.question &&
                 existing.type === item.type &&
-                existing.rawType === item.rawType &&
+                existing.customCategory === item.customCategory &&
                 existing.frequency === item.frequency &&
                 existing.fecha === item.fecha
               ) {

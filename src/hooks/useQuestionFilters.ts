@@ -41,6 +41,7 @@ const normalizeText = (text: string): string =>
 
 export const useQuestionFilters = (
   questions: NormalizedQuestion[],
+  externalType?: QuestionFilterType,
 ): UseQuestionFiltersReturn => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedType, setSelectedType] = useState<QuestionFilterType>('Todas');
@@ -48,6 +49,8 @@ export const useQuestionFilters = (
     useState<QuestionFilterFrequency>('Todas');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSizeState] = useState<number>(10); // Default 10
+
+  const effectiveType = externalType ?? selectedType;
 
   const handleSearchChange = (term: string): void => {
     setSearchTerm(term);
@@ -88,7 +91,12 @@ export const useQuestionFilters = (
         if (!normalizedQuestion.includes(normalizedSearch)) return false;
       }
 
-      if (selectedType !== 'Todas' && item.type !== selectedType) return false;
+      if (
+        effectiveType !== 'Todas' &&
+        !(item.types ?? [item.type]).includes(effectiveType)
+      ) {
+        return false;
+      }
 
       if (selectedFrequency !== 'Todas' && item.frequency !== selectedFrequency) {
         return false;
@@ -96,7 +104,7 @@ export const useQuestionFilters = (
 
       return true;
     });
-  }, [questions, searchTerm, selectedType, selectedFrequency]);
+  }, [questions, searchTerm, effectiveType, selectedFrequency]);
 
   // Cálculo de páginas totales
   const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / pageSize));

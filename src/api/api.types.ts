@@ -68,7 +68,8 @@ export interface NormalizedQuestion {
   fecha: string;
   question: string;
   type: QuestionType;
-  rawType?: string;
+  types?: QuestionType[];
+  customCategory?: string;
   frequency: QuestionFrequency;
   answer?: string;
   context?: string;

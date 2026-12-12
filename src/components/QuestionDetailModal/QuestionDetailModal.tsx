@@ -53,12 +53,10 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
       ? [question.biblicalReferences.trim()]
       : [];
 
-  const hasCustomCategory = Boolean(
-    question.rawType &&
-      question.rawType.trim().length > 0 &&
-      question.rawType.trim() !== question.type,
-  );
-  const customCategory = hasCustomCategory ? question.rawType!.trim() : null;
+  const customCategory = question.customCategory?.trim() || null;
+
+  const badgeTypes =
+    question.types && question.types.length > 0 ? question.types : [question.type];
 
   const hasEditorialSections = Boolean(
     question.answer?.trim() ||
@@ -81,12 +79,14 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
       >
         <header className={styles.header}>
           <div className={styles.badges}>
-            <Badge
-              variant="type"
-              value={question.type}
-              label={customCategory ? `${question.type}: ${customCategory}` : question.type}
-              size="md"
-            />
+            {badgeTypes.map((badgeType) => (
+              <Badge
+                key={badgeType}
+                variant="type"
+                value={badgeType}
+                size="md"
+              />
+            ))}
             <Badge variant="frequency" value={question.frequency} size="md" />
           </div>
 
@@ -149,7 +149,14 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
               <h3 className={styles.sectionLabel}>Detalle de la consulta</h3>
               <p className={styles.readingText}>
                 Esta inquietud fue registrada en la categoría{' '}
-                <strong>{customCategory ?? question.type}</strong> con una frecuencia indicada de{' '}
+                <strong>{question.type}</strong>
+                {customCategory && (
+                  <>
+                    {' '}
+                    con la categoría específica <strong>{customCategory}</strong>
+                  </>
+                )}{' '}
+                y una frecuencia indicada de{' '}
                 <strong>{question.frequency.toLowerCase()}</strong>.
               </p>
             </section>
@@ -160,7 +167,7 @@ export const QuestionDetailModal: React.FC<QuestionDetailModalProps> = ({
               <div className={styles.metadataItem}>
                 <dt className={styles.metadataLabel}>
                   <Tag size={13} aria-hidden="true" />
-                  <span>Categoría particular</span>
+                  <span>Categoría específica</span>
                 </dt>
                 <dd className={styles.metadataValue}>{customCategory}</dd>
               </div>

@@ -36,17 +36,17 @@ export async function fetchPreguntas(
   limit: LimitPorPagina = 10,
   tema?: string,
 ): Promise<RespuestaPaginada> {
-  const params = new URLSearchParams({
-    page: String(Math.max(1, Math.floor(page))),
-    limit: String(limit),
-  });
+  const queryParts: string[] = [
+    `page=${encodeURIComponent(String(Math.max(1, Math.floor(page))))}`,
+    `limit=${encodeURIComponent(String(limit))}`,
+  ];
 
-  const temaLimpio = tema?.trim();
+  const temaLimpio = tema?.trim().replace(/\s+/g, ' ');
   if (temaLimpio) {
-    params.set('tema', temaLimpio);
+    queryParts.push(`tema=${encodeURIComponent(temaLimpio)}`);
   }
 
-  const response = await fetch(`${ENDPOINT_PREGUNTAS}?${params.toString()}`, {
+  const response = await fetch(`${ENDPOINT_PREGUNTAS}?${queryParts.join('&')}`, {
     method: 'GET',
     headers: {
       Accept: 'application/json',

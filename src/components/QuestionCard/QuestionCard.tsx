@@ -29,6 +29,9 @@ export const QuestionCard = React.memo<QuestionCardProps>(
       }
     };
 
+    const badgeTypes =
+      question.types && question.types.length > 0 ? question.types : [question.type];
+
     return (
       <article
         className={`${styles.card} ${className}`}
@@ -41,7 +44,11 @@ export const QuestionCard = React.memo<QuestionCardProps>(
       >
         <div className={styles.topBlock}>
           <div className={styles.header}>
-            <Badge variant="type" value={question.type} size="sm" />
+            <div className={styles.badgesGroup}>
+              {badgeTypes.map((badgeType) => (
+                <Badge key={badgeType} variant="type" value={badgeType} size="sm" />
+              ))}
+            </div>
             <Badge variant="frequency" value={question.frequency} size="sm" />
           </div>
 

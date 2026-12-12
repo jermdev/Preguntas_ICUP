@@ -40,7 +40,7 @@ export const Home: React.FC = () => {
     resetFilters: resetLocalFilters,
     filteredQuestions,
     hasActiveFilters: hasLocalFilters,
-  } = useQuestionFilters(questions);
+  } = useQuestionFilters(questions, serverTema);
 
   const handleTypeChange = (type: QuestionFilterType): void => {
     setServerTema(type);
@@ -63,6 +63,8 @@ export const Home: React.FC = () => {
   const totalServerPages = paginacion?.totalPaginas ?? 1;
   const hasActiveFilters = hasLocalFilters || serverTema !== 'Todas';
 
+
+  console.log(filteredQuestions);
   return (
     <main className={styles.page}>
       <section className={styles.hero}>

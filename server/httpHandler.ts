@@ -76,7 +76,10 @@ export async function manejarPeticionPreguntas(req: Request): Promise<Response> 
     const { searchParams } = new URL(req.url);
     const page = parsearNumeroOpcional(searchParams.get('page'));
     const limit = parsearNumeroOpcional(searchParams.get('limit'));
-    const tema = searchParams.get('tema') ?? undefined;
+    const rawTema = searchParams.get('tema');
+    const tema = rawTema
+      ? rawTema.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim() || undefined
+      : undefined;
 
     const supabaseUrl = process.env.API_BASE_URL?.trim() ?? '';
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '';
