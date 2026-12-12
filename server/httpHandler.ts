@@ -46,7 +46,6 @@ function parsearNumeroOpcional(valor: string | null): number | undefined {
  */
 export async function manejarPeticionPreguntas(req: Request): Promise<Response> {
   const allowedOrigin = process.env.ALLOWED_ORIGIN?.trim() ?? '';
-  console.log(allowedOrigin);
   
   const headers = crearHeadersBase(allowedOrigin);
 

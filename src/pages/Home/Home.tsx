@@ -64,7 +64,6 @@ export const Home: React.FC = () => {
   const hasActiveFilters = hasLocalFilters || serverTema !== 'Todas';
 
 
-  console.log(filteredQuestions);
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
