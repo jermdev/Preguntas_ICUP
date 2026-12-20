@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { parsearCategoria } from '../shared/categorias.ts';
+import { parsearCategoria } from '../../shared/categorias.ts';
+import type { SupabaseServerConfig } from '../types.ts';
 
 export type LimitPermitido = 10 | 15 | 20;
 
@@ -17,10 +18,6 @@ export interface FiltrosPreguntas {
   tema?: string;
 }
 
-export interface SupabaseServerConfig {
-  supabaseUrl: string;
-  serviceRoleKey: string;
-}
 
 export interface PaginacionMeta {
   paginaActual: number;

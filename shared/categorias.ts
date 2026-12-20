@@ -8,8 +8,8 @@
 // Regla:
 // - Una categoría predefinida (Pasaje Bíblico, Deberes como
 //   Cristiano, La realidad mundial) se usa tal cual.
-// - Cualquier texto libre (incluido "Otros", "Otro", "Otra"...)
-//   NUNCA se guarda como categoría: la pregunta pasa a ser de
+  // - Cualquier texto libre (incluido "Otros", "Otro", "Otra"...)
+  //   NUNCA se guarda como categoría: la pregunta pasa a ser de
 //   tipo "Otros" y el texto libre se conserva aparte en
 //   `customCategory` solo para mostrarlo en el modal.
 // ============================================================
