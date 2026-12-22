@@ -55,6 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
 
   const logout = useCallback(() => {
+    void proxyApi.logout().catch(() => {});
     clearStoredToken();
     setProfile(null);
   }, []);

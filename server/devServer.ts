@@ -1,6 +1,10 @@
 import http from 'node:http';
 import { manejarPeticionPreguntas } from './Handlers/httpHandler.ts';
-import { manejarPeticionLogin } from './Handlers/authHandler.ts';
+import {
+  manejarCerrarSesion,
+  manejarPeticionLogin,
+  manejarRefrescarSesion,
+} from './Handlers/authHandler.ts';
 import { manejarActualizarPerfil, manejarObtenerPerfil } from './Handlers/profileHandler.ts';
 import {
   manejarCrearPregunta,
@@ -25,6 +29,8 @@ type ParamRouteHandler = (req: Request, param: string) => Promise<Response>;
 const routes: Record<string, RouteHandler> = {
   'GET /api/preguntas': manejarPeticionPreguntas,
   'POST /api/login': manejarPeticionLogin,
+  'POST /api/refresh': manejarRefrescarSesion,
+  'POST /api/logout': manejarCerrarSesion,
   'GET /api/profile': manejarObtenerPerfil,
   'PATCH /api/profile': manejarActualizarPerfil,
   'GET /api/questions': manejarListarPreguntas,
@@ -131,8 +137,8 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
     } else {
       const handler = resolveHandler(method, parsedUrl.pathname);
       if (!handler) {
-        nodeRes.writeHead(404, { 'Content-Type': 'application/json' });
-        nodeRes.end(JSON.stringify({ error: 'Ruta no encontrada' }));
+        nodeRes.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        nodeRes.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Ruta no encontrada' } }));
         return;
       }
 
@@ -164,8 +170,10 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
   } catch (error) {
     console.error('Error en devServer:', error);
     if (!nodeRes.headersSent) {
-      nodeRes.writeHead(500, { 'Content-Type': 'application/json' });
-      nodeRes.end(JSON.stringify({ error: 'Error interno en servidor local' }));
+      nodeRes.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      nodeRes.end(
+        JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Error interno en servidor local' } }),
+      );
     } else {
       nodeRes.end();
     }

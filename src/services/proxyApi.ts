@@ -12,6 +12,7 @@ import {
   type LoginResponse,
   type ProxyQuestion,
   type QuestionsFilterParams,
+  type RefreshResponse,
   type SetUserRoleResult,
   type UpdatedUserProfile,
   type UpdateProfilePayload,
@@ -24,21 +25,20 @@ const SESSION_EXPIRY_KEY = 'icup_token_expires_at';
 
 export function getStoredToken(): string | null {
   try {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (!token) return null;
-
-    const expiryRaw = localStorage.getItem(SESSION_EXPIRY_KEY);
-    if (expiryRaw) {
-      const expiryMs = Number(expiryRaw);
-      if (Number.isFinite(expiryMs) && Date.now() >= expiryMs) {
-        clearStoredToken();
-        return null;
-      }
-    }
-
-    return token;
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
   } catch {
     return null;
+  }
+}
+
+function isTokenExpired(): boolean {
+  try {
+    const expiryRaw = localStorage.getItem(SESSION_EXPIRY_KEY);
+    if (!expiryRaw) return false;
+    const expiryMs = Number(expiryRaw);
+    return Number.isFinite(expiryMs) && Date.now() >= expiryMs;
+  } catch {
+    return false;
   }
 }
 
@@ -91,15 +91,73 @@ function extractErrorMessage(body: unknown, fallbackStatus: number): { message: 
 }
 
 let unauthorizedHandler: (() => void) | null = null;
+let refreshInFlight: Promise<boolean> | null = null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
+}
+
+const AUTH_EXEMPT_PATHS = new Set(['/api/login', '/api/refresh', '/api/logout']);
+
+function isAuthExemptPath(path: string): boolean {
+  const pathname = path.split('?')[0];
+  return AUTH_EXEMPT_PATHS.has(pathname);
+}
+
+/**
+ * Intenta renovar el access token usando la cookie httpOnly de refresh.
+ * Single-flight: múltiples llamadas concurrentes comparten una sola petición.
+ */
+export function refreshAccessToken(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+
+  refreshInFlight = (async (): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/refresh', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Accept: 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        clearStoredToken();
+        unauthorizedHandler?.();
+        return false;
+      }
+
+      const data = (await response.json()) as Partial<RefreshResponse>;
+      if (typeof data.access_token !== 'string' || !data.access_token.trim()) {
+        clearStoredToken();
+        unauthorizedHandler?.();
+        return false;
+      }
+
+      setStoredToken(
+        data.access_token,
+        typeof data.expires_in === 'number' ? data.expires_in : undefined,
+      );
+      return true;
+    } catch {
+      clearStoredToken();
+      unauthorizedHandler?.();
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
 }
 
 async function requestJson<T>(
   path: string,
   options: RequestInit = {},
   requiresAuth = true,
+  hasRetried = false,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (!headers.has('Accept')) {
@@ -109,8 +167,19 @@ async function requestJson<T>(
     headers.set('Content-Type', 'application/json');
   }
 
+  const canRefresh = requiresAuth && !isAuthExemptPath(path);
+
   if (requiresAuth) {
-    const token = getStoredToken();
+    let token = getStoredToken();
+    if ((!token || isTokenExpired()) && canRefresh && !hasRetried) {
+      const refreshed = await refreshAccessToken();
+      if (!refreshed) {
+        throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'MISSING_TOKEN');
+      }
+      token = getStoredToken();
+      hasRetried = true;
+    }
+
     if (!token) {
       unauthorizedHandler?.();
       throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'MISSING_TOKEN');
@@ -119,9 +188,18 @@ async function requestJson<T>(
   }
 
   const response = await fetch(path, {
+    credentials: 'same-origin',
     ...options,
     headers,
   });
+
+  if (response.status === 401 && canRefresh && !hasRetried) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return requestJson<T>(path, options, requiresAuth, true);
+    }
+    throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'REFRESH_FAILED');
+  }
 
   let parsedBody: unknown = null;
   const contentType = response.headers.get('content-type') ?? '';
@@ -134,7 +212,7 @@ async function requestJson<T>(
   }
 
   if (!response.ok) {
-    if (response.status === 401 && requiresAuth) {
+    if (response.status === 401 && requiresAuth && !canRefresh) {
       unauthorizedHandler?.();
     }
     const { message, code } = extractErrorMessage(parsedBody, response.status);
@@ -167,6 +245,26 @@ export const proxyApi = {
       },
       false,
     );
+  },
+
+  async refresh(): Promise<void> {
+    const ok = await refreshAccessToken();
+    if (!ok) {
+      throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'REFRESH_FAILED');
+    }
+  },
+
+  async logout(): Promise<void> {
+    const headers = new Headers({ Accept: 'application/json' });
+    const token = getStoredToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    await fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers,
+    });
   },
 
   // Profile

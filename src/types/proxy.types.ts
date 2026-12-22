@@ -16,6 +16,11 @@ export interface AuthUser {
   is_anonymous: boolean;
 }
 
+export interface RefreshResponse {
+  access_token: string;
+  expires_in: number;
+}
+
 export interface LoginResponse {
   ok: boolean;
   autenticado: boolean;

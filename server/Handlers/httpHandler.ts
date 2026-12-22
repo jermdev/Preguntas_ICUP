@@ -1,5 +1,5 @@
 import { obtenerPreguntas } from '../Services/preguntasService.ts';
-import { ValidacionPeticion } from './helpers.ts';
+import { responderError, ValidacionPeticion } from './helpers.ts';
 
 
 const supabaseUrl = process.env.API_BASE_URL?.trim() ?? '';
@@ -18,22 +18,15 @@ function parsearNumeroOpcional(valor: string | null): number | undefined {
  * Portable a Netlify Functions, Vercel Edge/Node, Cloudflare Workers, Bun o Deno.
  */
 export async function manejarPeticionPreguntas(req: Request): Promise<Response> {
-  
-  const {esValida, headers} = ValidacionPeticion(req);
+  const { esValida, headers } = ValidacionPeticion(req);
 
   if (!esValida) {
-    return new Response(JSON.stringify({ error: 'Origen no autorizado' }), {
-      status: 403,
-      headers,
-    });
+    return responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers);
   }
 
   if (req.method !== 'GET') {
     headers.set('Allow', 'GET, OPTIONS');
-    return new Response(JSON.stringify({ error: 'Método no permitido' }), {
-      status: 405,
-      headers,
-    });
+    return responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers);
   }
 
   try {
@@ -44,7 +37,6 @@ export async function manejarPeticionPreguntas(req: Request): Promise<Response> 
     const tema = rawTema
       ? rawTema.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim() || undefined
       : undefined;
-    
 
     const resultado = await obtenerPreguntas(
       { page, limit, tema },
@@ -55,13 +47,13 @@ export async function manejarPeticionPreguntas(req: Request): Promise<Response> 
       status: 200,
       headers,
     });
-  } catch {
-    return new Response(
-      JSON.stringify({ error: 'Error interno al procesar la solicitud' }),
-      {
-        status: 500,
-        headers,
-      },
+  } catch (error) {
+    console.error('Error en manejarPeticionPreguntas:', error);
+    return responderError(
+      500,
+      'INTERNAL_ERROR',
+      'Error interno al procesar la solicitud.',
+      headers,
     );
   }
 }

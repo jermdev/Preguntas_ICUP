@@ -105,6 +105,9 @@ export async function invitarStaff(
     return createErrorResult(400, 'VALIDATION_ERROR', 'Rol inválido');
   }
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8_000);
+
   try {
     const baseUrl = config.supabaseUrl.replace(/\/+$/, '');
     const response = await fetch(`${baseUrl}/functions/v1/admin-create-staff`, {
@@ -120,6 +123,7 @@ export async function invitarStaff(
         last_names: lastNames,
         role,
       }),
+      signal: controller.signal,
     });
 
     let body: Record<string, unknown> | null = null;
@@ -130,20 +134,40 @@ export async function invitarStaff(
     }
 
     if (!response.ok) {
-      // Edge Function devuelve { error: "..." } o el gateway { code: 401, message: "Invalid JWT" }
-      const errorMessage =
-        typeof body?.error === 'string'
-          ? body.error
-          : typeof body?.message === 'string'
-            ? body.message
-            : 'Error al invitar al miembro del equipo';
-      const errorCode = body?.code !== undefined ? String(body.code) : 'EDGE_FUNCTION_ERROR';
-      return createErrorResult(response.status, errorCode, errorMessage);
+      console.error('Error de Edge Function admin-create-staff:', {
+        status: response.status,
+        body,
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        return createErrorResult(403, 'FORBIDDEN', 'No tienes permiso para invitar al miembro del equipo.');
+      }
+      if (response.status === 404) {
+        return createErrorResult(404, 'NOT_FOUND', 'El servicio de invitaciones no está disponible.');
+      }
+      if (response.status === 409) {
+        return createErrorResult(409, 'DUPLICATE_RESOURCE', 'El usuario ya existe o ya fue invitado.');
+      }
+      if (response.status >= 500) {
+        return createErrorResult(502, 'UPSTREAM_ERROR', 'Error en el servicio de invitaciones.');
+      }
+
+      return createErrorResult(400, 'STAFF_INVITE_FAILED', 'No se pudo invitar al miembro del equipo.');
     }
 
     return { ok: true, status: 200, data: { ok: true } };
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error('Timeout en invitarStaff tras 8s');
+      return createErrorResult(
+        504,
+        'UPSTREAM_TIMEOUT',
+        'El servicio de invitaciones tardó demasiado en responder.',
+      );
+    }
     console.error('Error interno en invitarStaff:', error);
     return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al invitar al miembro del equipo.');
+  } finally {
+    clearTimeout(timeoutId);
   }
 }

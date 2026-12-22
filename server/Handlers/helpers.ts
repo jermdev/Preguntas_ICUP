@@ -55,6 +55,78 @@ export function ValidacionPeticion(req: Request): ValidacionPeticionResult {
   };
 }
 
+export const REFRESH_COOKIE_NAME = 'icup_refresh_token';
+const REFRESH_COOKIE_MAX_AGE_SECONDS = 2_592_000; // 30 días
+
+export function obtenerAuthConfig(): SupabaseProxyConfig {
+  const supabaseUrl = process.env.API_BASE_URL?.trim() ?? '';
+  const anonKey = process.env.SUPABASE_ANON_KEY?.trim() ?? '';
+
+  if (!supabaseUrl || !anonKey) {
+    return { supabaseUrl: '', anonKey: '' };
+  }
+
+  return { supabaseUrl, anonKey };
+}
+
+export function leerCookie(req: Request, nombre: string): string | null {
+  const cookieHeader = req.headers.get('cookie');
+  if (!cookieHeader) {
+    return null;
+  }
+
+  for (const part of cookieHeader.split(';')) {
+    const eqIndex = part.indexOf('=');
+    if (eqIndex === -1) {
+      continue;
+    }
+    const key = part.slice(0, eqIndex).trim();
+    if (key === nombre) {
+      const rawValue = part.slice(eqIndex + 1).trim();
+      if (!rawValue) {
+        return null;
+      }
+      try {
+        return decodeURIComponent(rawValue);
+      } catch {
+        return rawValue;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function construirCookieRefresh(token: string, req: Request): string {
+  const isHttps = new URL(req.url).protocol === 'https:';
+  const parts = [
+    `${REFRESH_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/api',
+    `Max-Age=${REFRESH_COOKIE_MAX_AGE_SECONDS}`,
+  ];
+  if (isHttps) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
+export function construirCookieBorrado(req: Request): string {
+  const isHttps = new URL(req.url).protocol === 'https:';
+  const parts = [
+    `${REFRESH_COOKIE_NAME}=`,
+    'HttpOnly',
+    'SameSite=Lax',
+    'Path=/api',
+    'Max-Age=0',
+  ];
+  if (isHttps) {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}
+
 export function obtenerProxyConfig(): SupabaseProxyConfig {
   const supabaseUrl = process.env.API_BASE_URL?.trim() ?? '';
   const anonKey =

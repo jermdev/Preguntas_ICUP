@@ -94,31 +94,51 @@ export function mapSupabaseError<T>(
     code.startsWith('PGRST3') ||
     lowerMessage.includes('jwt')
   ) {
-    return createErrorResult<T>(401, code, message);
+    console.error('Error de autenticación en Supabase:', { code, message, httpStatus });
+    return createErrorResult<T>(401, 'UNAUTHORIZED', 'No autenticado o sesión inválida.');
   }
 
   // 3. Permisos de PostgreSQL / PostgREST
   if (code === '42501') {
+    console.error('Error de permisos en Supabase:', { code, message, httpStatus });
     const status = lowerMessage.includes('permission denied for function') && httpStatus === 401
       ? 401
       : 403;
-    return createErrorResult<T>(status, code, message);
+    return createErrorResult<T>(
+      status,
+      status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN',
+      status === 401 ? 'No autenticado.' : 'No tienes permiso para realizar esta acción.',
+    );
   }
 
   if (code === 'PGRST202') {
-    return createErrorResult<T>(404, code, message);
+    console.error('Recurso RPC no encontrado en Supabase:', { code, message, httpStatus });
+    return createErrorResult<T>(404, 'NOT_FOUND', 'El recurso solicitado no existe.');
   }
 
-  if (code === '23503' || code === '23505') {
-    return createErrorResult<T>(409, code, message);
+  if (code === '23503') {
+    console.error('Violación de llave foránea en Supabase:', { code, details: error.details, httpStatus });
+    return createErrorResult<T>(409, 'RELATED_RESOURCE_MISSING', 'El recurso relacionado no existe.');
   }
 
-  if (code === '22P02' || code === '22003' || code === 'PGRST102' || code === 'P0001') {
-    return createErrorResult<T>(400, code, message);
+  if (code === '23505') {
+    console.error('Violación de unicidad en Supabase:', { code, details: error.details, httpStatus });
+    return createErrorResult<T>(409, 'DUPLICATE_RESOURCE', 'El recurso ya existe.');
   }
 
+  if (code === '22P02' || code === '22003' || code === 'PGRST102') {
+    console.error('Error de entrada en Supabase:', { code, message, httpStatus });
+    return createErrorResult<T>(400, 'INVALID_INPUT', 'Los datos enviados no son válidos.');
+  }
+
+  if (code === 'P0001') {
+    console.error('Error P0001 no mapeado en Supabase:', { code, message, httpStatus });
+    return createErrorResult<T>(400, 'BUSINESS_RULE_ERROR', 'No se pudo completar la operación.');
+  }
+
+  console.error('Error no mapeado de Supabase:', { code, message, details: error.details, hint: error.hint, httpStatus });
   const fallbackStatus = typeof httpStatus === 'number' && httpStatus >= 400 ? httpStatus : 500;
-  return createErrorResult<T>(fallbackStatus, code, message);
+  return createErrorResult<T>(fallbackStatus, 'SUPABASE_ERROR', 'No se pudo completar la solicitud.');
 }
 
 /**
