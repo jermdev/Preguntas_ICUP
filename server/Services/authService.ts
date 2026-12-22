@@ -6,6 +6,7 @@ interface AutenticacionResponse {
     ok: boolean;
     autenticado: boolean;
     session?: {
+        access_token: string;
         expires_in: number;
     };
     user?: AuthUser;
@@ -81,6 +82,7 @@ function normlalizarRespuesta(data: any): AutenticacionResponse {
         ok: true,
         autenticado: true,
         session: {
+            access_token: asCleanString(session?.access_token),
             expires_in: session?.expires_in ?? 0
         },
         user: {
@@ -101,9 +103,13 @@ export async function loginUsuario(
     payload: patloadLogin
 ) : Promise<AutenticacionResponse> 
 {
+    
     const {serviceRoleKey, supabaseUrl } = config;
     
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    console.log("paso el cliente");
+    
 
     const { data, error } = await supabase.auth.signInWithPassword({
         email: payload.email,

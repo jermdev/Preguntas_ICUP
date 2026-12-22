@@ -1,4 +1,3 @@
-import { FastForward } from 'lucide-react';
 import type { SupabaseServerConfig } from '../types.ts'
 import { createClient } from '@supabase/supabase-js';
 import { asCleanString } from './helpers.ts'

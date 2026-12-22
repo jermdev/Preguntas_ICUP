@@ -59,7 +59,7 @@ export function obtenerProxyConfig(): SupabaseProxyConfig {
   const supabaseUrl = process.env.API_BASE_URL?.trim() ?? '';
   const anonKey =
     process.env.SUPABASE_ANON_KEY?.trim() ||
-    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     '';
 
   return { supabaseUrl, anonKey };
