@@ -30,7 +30,7 @@ export async function manejarListarRespuestas(
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'El ID de la pregunta debe ser un entero positivo.',
+      'No pudimos identificar la pregunta seleccionada. Recarga la página e intenta nuevamente.',
       headers,
     );
   }
@@ -57,7 +57,7 @@ export async function manejarCrearRespuesta(
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'El ID de la pregunta debe ser un entero positivo.',
+      'No pudimos identificar la pregunta seleccionada. Recarga la página e intenta nuevamente.',
       headers,
     );
   }
@@ -69,7 +69,7 @@ export async function manejarCrearRespuesta(
 
   const { answer } = bodyResult.body;
   if (typeof answer !== 'string' || !answer.trim()) {
-    return responderError(422, 'VALIDATION_ERROR', 'La respuesta no puede estar vacía', headers);
+    return responderError(422, 'VALIDATION_ERROR', 'Escribe tu respuesta antes de publicarla.', headers);
   }
 
   const resultado = await crearRespuesta(config, accessToken, questionId, answer);
@@ -94,7 +94,7 @@ export async function manejarActualizarRespuesta(
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'El ID de la respuesta debe ser un entero positivo.',
+      'No pudimos identificar la respuesta seleccionada. Recarga la página e intenta nuevamente.',
       headers,
     );
   }
@@ -106,7 +106,12 @@ export async function manejarActualizarRespuesta(
 
   const { answer } = bodyResult.body;
   if (typeof answer !== 'string' || !answer.trim()) {
-    return responderError(422, 'VALIDATION_ERROR', 'La respuesta no puede estar vacía', headers);
+    return responderError(
+      422,
+      'VALIDATION_ERROR',
+      'La respuesta no puede quedar vacía. Escribe el contenido antes de guardar.',
+      headers,
+    );
   }
 
   const resultado = await actualizarRespuesta(config, accessToken, answerId, answer);
@@ -131,7 +136,7 @@ export async function manejarEliminarRespuesta(
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'El ID de la respuesta debe ser un entero positivo.',
+      'No pudimos identificar la respuesta seleccionada. Recarga la página e intenta nuevamente.',
       headers,
     );
   }

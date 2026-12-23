@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getRoleLabel, useAuth } from '../../context/AuthContext';
 import { proxyApi } from '../../services/proxyApi';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './Profile.module.css';
 
 export const Profile: React.FC = () => {
@@ -44,7 +45,7 @@ export const Profile: React.FC = () => {
     const trimmedLastNames = lastNames.trim();
 
     if (!trimmedName) {
-      setErrorMessage('El nombre no puede estar vacío.');
+      setErrorMessage('Escribe tu nombre antes de guardar los cambios.');
       return;
     }
 
@@ -63,7 +64,7 @@ export const Profile: React.FC = () => {
       setSuccessMessage('Tus datos personales se actualizaron correctamente.');
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'No se pudo actualizar tu perfil.',
+        getUserFacingError(err, 'No pudimos guardar los cambios. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsSaving(false);
@@ -162,6 +163,7 @@ export const Profile: React.FC = () => {
                 onChange={(e) => {
                   setName(e.target.value);
                   setSuccessMessage(null);
+                  if (errorMessage) setErrorMessage(null);
                 }}
                 disabled={isSaving}
                 className={styles.input}
@@ -180,6 +182,7 @@ export const Profile: React.FC = () => {
                 onChange={(e) => {
                   setLastNames(e.target.value);
                   setSuccessMessage(null);
+                  if (errorMessage) setErrorMessage(null);
                 }}
                 disabled={isSaving}
                 className={styles.input}

@@ -36,12 +36,7 @@ export async function manejarListarPreguntas(req: Request): Promise<Response> {
   const categoryIdParsed = parsearEnteroOpcional(searchParams.get('categoryId'));
 
   if (!categoryIdParsed.ok) {
-    return responderError(
-      400,
-      'VALIDATION_ERROR',
-      'categoryId debe ser un entero positivo.',
-      headers,
-    );
+    return responderError(400, 'VALIDATION_ERROR', 'El filtro de categoría no es válido.', headers);
   }
 
   const resultado = await listarPreguntasRpc(config, accessToken, {
@@ -67,12 +62,7 @@ export async function manejarListarMisPreguntas(req: Request): Promise<Response>
   const categoryIdParsed = parsearEnteroOpcional(searchParams.get('categoryId'));
 
   if (!categoryIdParsed.ok) {
-    return responderError(
-      400,
-      'VALIDATION_ERROR',
-      'categoryId debe ser un entero positivo.',
-      headers,
-    );
+    return responderError(400, 'VALIDATION_ERROR', 'El filtro de categoría no es válido.', headers);
   }
 
   const resultado = await listarMisPreguntasRpc(config, accessToken, {
@@ -107,19 +97,24 @@ export async function manejarCrearPregunta(req: Request): Promise<Response> {
   } = bodyResult.body;
 
   if (typeof category_id !== 'number' || !Number.isInteger(category_id) || category_id <= 0) {
-    return responderError(400, 'VALIDATION_ERROR', 'category_id debe ser un entero positivo.', headers);
+    return responderError(400, 'VALIDATION_ERROR', 'Selecciona una categoría válida.', headers);
   }
 
   if (typeof frequency_id !== 'number' || !Number.isInteger(frequency_id) || frequency_id <= 0) {
-    return responderError(400, 'VALIDATION_ERROR', 'frequency_id debe ser un entero positivo.', headers);
+    return responderError(400, 'VALIDATION_ERROR', 'Selecciona una frecuencia válida.', headers);
   }
 
   if (typeof question !== 'string' || !question.trim()) {
-    return responderError(422, 'VALIDATION_ERROR', 'La pregunta no puede estar vacía', headers);
+    return responderError(422, 'VALIDATION_ERROR', 'Escribe tu pregunta antes de enviarla.', headers);
   }
 
   if (is_anonymous !== undefined && typeof is_anonymous !== 'boolean') {
-    return responderError(400, 'VALIDATION_ERROR', 'is_anonymous debe ser booleano.', headers);
+    return responderError(
+      400,
+      'VALIDATION_ERROR',
+      'El valor de la pregunta anónima no es válido.',
+      headers,
+    );
   }
 
   if (
@@ -130,7 +125,7 @@ export async function manejarCrearPregunta(req: Request): Promise<Response> {
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'parent_question_id debe ser un entero positivo o null.',
+      'La pregunta relacionada seleccionada no es válida.',
       headers,
     );
   }

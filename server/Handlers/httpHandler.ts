@@ -1,4 +1,5 @@
 import { obtenerPreguntas } from '../Services/preguntasService.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { responderError, ValidacionPeticion } from './helpers.ts';
 
 
@@ -21,12 +22,22 @@ export async function manejarPeticionPreguntas(req: Request): Promise<Response> 
   const { esValida, headers } = ValidacionPeticion(req);
 
   if (!esValida) {
-    return responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers);
+    return responderError(
+      403,
+      'ORIGIN_NOT_ALLOWED',
+      'No pudimos validar el origen de la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   if (req.method !== 'GET') {
     headers.set('Allow', 'GET, OPTIONS');
-    return responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers);
+    return responderError(
+      405,
+      'METHOD_NOT_ALLOWED',
+      'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   try {
@@ -52,7 +63,7 @@ export async function manejarPeticionPreguntas(req: Request): Promise<Response> 
     return responderError(
       500,
       'INTERNAL_ERROR',
-      'Error interno al procesar la solicitud.',
+      MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       headers,
     );
   }

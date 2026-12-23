@@ -40,7 +40,12 @@ export async function manejarActualizarPerfil(req: Request): Promise<Response> {
 
   const { name, last_names } = bodyResult.body;
   if (typeof name !== 'string' || !name.trim()) {
-    return responderError(422, 'VALIDATION_ERROR', 'El nombre no puede estar vacío', headers);
+    return responderError(
+      422,
+      'VALIDATION_ERROR',
+      'Escribe tu nombre antes de guardar los cambios.',
+      headers,
+    );
   }
 
   const lastNamesValue =
@@ -51,7 +56,7 @@ export async function manejarActualizarPerfil(req: Request): Promise<Response> {
         : null;
 
   if (lastNamesValue === null) {
-    return responderError(400, 'VALIDATION_ERROR', 'last_names debe ser texto o null.', headers);
+    return responderError(400, 'VALIDATION_ERROR', 'Los apellidos deben ser texto.', headers);
   }
 
   const resultado = await actualizarMiPerfil(config, accessToken, {

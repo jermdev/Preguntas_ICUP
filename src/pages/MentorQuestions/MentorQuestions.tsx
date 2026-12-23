@@ -5,6 +5,7 @@ import { ProxyQuestionCard } from '../../components/ProxyQuestionCard';
 import { QuestionAnswersModal } from '../../components/QuestionAnswersModal';
 import { proxyApi } from '../../services/proxyApi';
 import type { CatalogItem, ProxyQuestion } from '../../types/proxy.types';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from '../../styles/QuestionsBoard.module.css';
 
 export const MentorQuestions: React.FC = () => {
@@ -47,7 +48,7 @@ export const MentorQuestions: React.FC = () => {
         setQuestions(data);
       } catch (err) {
         setErrorMessage(
-          err instanceof Error ? err.message : 'No se pudieron cargar las preguntas.',
+          getUserFacingError(err, 'No pudimos cargar las preguntas. Intenta nuevamente en unos momentos.'),
         );
       } finally {
         setIsLoading(false);

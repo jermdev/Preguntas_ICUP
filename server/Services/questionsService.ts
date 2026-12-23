@@ -1,4 +1,5 @@
 import type { ProxyResult, SupabaseProxyConfig } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
@@ -91,7 +92,7 @@ export async function listarPreguntasRpc(
     return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as QuestionItem[] };
   } catch (error) {
     console.error('Error interno en listarPreguntasRpc:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al consultar las preguntas.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -125,7 +126,7 @@ export async function listarMisPreguntasRpc(
     return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as MyQuestionItem[] };
   } catch (error) {
     console.error('Error interno en listarMisPreguntasRpc:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al consultar tus preguntas.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -141,15 +142,15 @@ export async function crearPregunta(
 
   const question = asCleanString(payload.question);
   if (!question) {
-    return createErrorResult(422, 'VALIDATION_ERROR', 'La pregunta no puede estar vacía');
+    return createErrorResult(422, 'VALIDATION_ERROR', 'Escribe tu pregunta antes de enviarla.');
   }
 
   if (!Number.isInteger(payload.category_id) || payload.category_id <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'category_id debe ser un entero positivo.');
+    return createErrorResult(400, 'VALIDATION_ERROR', 'Selecciona una categoría válida.');
   }
 
   if (!Number.isInteger(payload.frequency_id) || payload.frequency_id <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'frequency_id debe ser un entero positivo.');
+    return createErrorResult(400, 'VALIDATION_ERROR', 'Selecciona una frecuencia válida.');
   }
 
   if (
@@ -160,7 +161,7 @@ export async function crearPregunta(
     return createErrorResult(
       400,
       'VALIDATION_ERROR',
-      'parent_question_id debe ser un entero positivo o null.',
+      'La pregunta relacionada seleccionada no es válida.',
     );
   }
 
@@ -185,12 +186,16 @@ export async function crearPregunta(
 
     const row = extractFirstRow<CreatedQuestion>(data);
     if (!row) {
-      return createErrorResult(500, 'EMPTY_RESPONSE', 'Supabase no devolvió la pregunta creada.');
+      return createErrorResult(
+        500,
+        'EMPTY_RESPONSE',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+      );
     }
 
     return { ok: true, status: 201, data: row };
   } catch (error) {
     console.error('Error interno en crearPregunta:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al crear la pregunta.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }

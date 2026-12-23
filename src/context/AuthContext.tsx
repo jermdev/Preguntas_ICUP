@@ -7,6 +7,8 @@ import {
   setUnauthorizedHandler,
 } from '../services/proxyApi';
 import type { LoginPayload, UserProfile, UserRole } from '../types/proxy.types';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError';
+import { UserFacingError } from '../utils/userFacingError';
 
 export interface AuthContextValue {
   profile: UserProfile | null;
@@ -44,7 +46,7 @@ export function getRoleLabel(role: UserRole | null): string {
     case 'mentor':
       return 'Mentor';
     case 'consultant':
-      return 'Usuario';
+      return 'Consultor';
     default:
       return 'Invitado';
   }
@@ -124,14 +126,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = useCallback(async (payload: LoginPayload): Promise<UserProfile> => {
     const response = await proxyApi.login(payload);
     if (!response.ok || !response.autenticado) {
-      throw new Error(response.error?.message || 'Credenciales inválidas.');
+      const code = response.error?.code;
+      if (code === 'EMAIL_NOT_CONFIRMED') {
+        throw new UserFacingError(
+          'Debes confirmar tu correo electrónico antes de iniciar sesión.',
+          403,
+          code,
+        );
+      }
+      if (code === 'USUARIO_EXISTENTE') {
+        throw new UserFacingError('Este correo ya está registrado.', 409, code);
+      }
+      if (code === 'INVALID_CREDENTIALS') {
+        throw new UserFacingError('Correo o contraseña incorrectos.', 401, code);
+      }
+      throw new UserFacingError(MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
     }
 
     const token = response.session?.access_token;
     if (!token) {
-      throw new Error(
-        'El servidor no devolvió el token de sesión (access_token). Verifica /api/login.',
-      );
+      throw new UserFacingError(MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
     }
 
     setStoredToken(token, response.session?.expires_in);

@@ -20,6 +20,7 @@ import {
 import { manejarListarCategorias, manejarListarFrecuencias } from './Handlers/catalogsHandler.ts';
 import { manejarCambiarRolUsuario, manejarInvitarStaff } from './Handlers/adminHandler.ts';
 import { ValidacionPeticion } from './Handlers/helpers.ts';
+import { MENSAJES_ERROR_USUARIO } from '../shared/mensajesError.ts';
 
 const PORT = 3001;
 
@@ -138,7 +139,14 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
       const handler = resolveHandler(method, parsedUrl.pathname);
       if (!handler) {
         nodeRes.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
-        nodeRes.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Ruta no encontrada' } }));
+        nodeRes.end(
+          JSON.stringify({
+            error: {
+              code: 'NOT_FOUND',
+              message: 'No encontramos el recurso solicitado. Recarga la página e intenta nuevamente.',
+            },
+          }),
+        );
         return;
       }
 
@@ -172,7 +180,9 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
     if (!nodeRes.headersSent) {
       nodeRes.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
       nodeRes.end(
-        JSON.stringify({ error: { code: 'INTERNAL_ERROR', message: 'Error interno en servidor local' } }),
+        JSON.stringify({
+          error: { code: 'INTERNAL_ERROR', message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION },
+        }),
       );
     } else {
       nodeRes.end();

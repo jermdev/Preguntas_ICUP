@@ -9,7 +9,10 @@ import {
 } from 'lucide-react';
 import { proxyApi } from '../../services/proxyApi';
 import type { StaffRole, UserRole } from '../../types/proxy.types';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './AdminUsers.module.css';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const AdminUsers: React.FC = () => {
   // Change role form state (PUT /api/users/:id/role)
@@ -35,7 +38,7 @@ export const AdminUsers: React.FC = () => {
 
     const parsedId = Number(targetUserId.trim());
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      setRoleError('Ingresa un ID de usuario válido (número entero positivo).');
+      setRoleError('Ingresa un ID de usuario válido (número entero positivo, por ejemplo: 12).');
       return;
     }
 
@@ -48,7 +51,7 @@ export const AdminUsers: React.FC = () => {
       setTargetUserId('');
     } catch (err) {
       setRoleError(
-        err instanceof Error ? err.message : 'No se pudo actualizar el rol del usuario.',
+        getUserFacingError(err, 'No pudimos actualizar el rol del usuario. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsUpdatingRole(false);
@@ -64,8 +67,16 @@ export const AdminUsers: React.FC = () => {
     const cleanName = staffName.trim();
     const cleanLastNames = staffLastNames.trim();
 
-    if (!cleanEmail || !cleanName) {
-      setInviteError('El correo electrónico y el nombre son obligatorios.');
+    if (!cleanEmail) {
+      setInviteError('Ingresa el correo electrónico del miembro del equipo.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setInviteError('Ingresa un correo electrónico válido (por ejemplo, mentor@icup.org).');
+      return;
+    }
+    if (!cleanName) {
+      setInviteError('Escribe el nombre del miembro del equipo.');
       return;
     }
 
@@ -86,7 +97,7 @@ export const AdminUsers: React.FC = () => {
       setStaffRole('mentor');
     } catch (err) {
       setInviteError(
-        err instanceof Error ? err.message : 'No se pudo invitar al miembro del equipo.',
+        getUserFacingError(err, 'No pudimos enviar la invitación. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsInviting(false);
@@ -156,7 +167,10 @@ export const AdminUsers: React.FC = () => {
                 step={1}
                 placeholder="Ej. 12"
                 value={targetUserId}
-                onChange={(e) => setTargetUserId(e.target.value)}
+                onChange={(e) => {
+                  setTargetUserId(e.target.value);
+                  if (roleError) setRoleError(null);
+                }}
                 disabled={isUpdatingRole}
                 className={styles.input}
                 required
@@ -170,7 +184,10 @@ export const AdminUsers: React.FC = () => {
               <select
                 id="admin-user-role"
                 value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value as UserRole)}
+                onChange={(e) => {
+                  setSelectedRole(e.target.value as UserRole);
+                  if (roleError) setRoleError(null);
+                }}
                 disabled={isUpdatingRole}
                 className={styles.select}
               >
@@ -235,7 +252,10 @@ export const AdminUsers: React.FC = () => {
                 type="email"
                 placeholder="mentor@icup.org"
                 value={staffEmail}
-                onChange={(e) => setStaffEmail(e.target.value)}
+                onChange={(e) => {
+                  setStaffEmail(e.target.value);
+                  if (inviteError) setInviteError(null);
+                }}
                 disabled={isInviting}
                 className={styles.input}
                 required
@@ -252,7 +272,10 @@ export const AdminUsers: React.FC = () => {
                   type="text"
                   placeholder="Nombre"
                   value={staffName}
-                  onChange={(e) => setStaffName(e.target.value)}
+                  onChange={(e) => {
+                    setStaffName(e.target.value);
+                    if (inviteError) setInviteError(null);
+                  }}
                   disabled={isInviting}
                   className={styles.input}
                   required
@@ -268,7 +291,10 @@ export const AdminUsers: React.FC = () => {
                   type="text"
                   placeholder="Apellidos"
                   value={staffLastNames}
-                  onChange={(e) => setStaffLastNames(e.target.value)}
+                  onChange={(e) => {
+                    setStaffLastNames(e.target.value);
+                    if (inviteError) setInviteError(null);
+                  }}
                   disabled={isInviting}
                   className={styles.input}
                 />
@@ -282,7 +308,10 @@ export const AdminUsers: React.FC = () => {
               <select
                 id="staff-role"
                 value={staffRole}
-                onChange={(e) => setStaffRole(e.target.value as StaffRole)}
+                onChange={(e) => {
+                  setStaffRole(e.target.value as StaffRole);
+                  if (inviteError) setInviteError(null);
+                }}
                 disabled={isInviting}
                 className={styles.select}
               >

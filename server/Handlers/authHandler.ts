@@ -3,6 +3,7 @@ import {
   refrescarSesion,
   revocarSesionMejorEsfuerzo,
 } from '../Services/authService.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import {
   construirCookieBorrado,
   construirCookieRefresh,
@@ -23,12 +24,22 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
   const { esValida, headers } = ValidacionPeticion(req);
 
   if (!esValida) {
-    return responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers);
+    return responderError(
+      403,
+      'ORIGIN_NOT_ALLOWED',
+      'No pudimos validar el origen de la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   if (req.method !== 'POST') {
     headers.set('Allow', 'POST, OPTIONS');
-    return responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers);
+    return responderError(
+      405,
+      'METHOD_NOT_ALLOWED',
+      'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   try {
@@ -44,7 +55,7 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
       return responderError(
         400,
         'VALIDATION_ERROR',
-        'Correo y contraseña son obligatorios.',
+        'Ingresa tu correo electrónico y tu contraseña para continuar.',
         headers,
       );
     }
@@ -55,7 +66,7 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
       return responderError(
         500,
         'CONFIG_INCOMPLETE',
-        'Configuración de autenticación incompleta en el servidor.',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
         headers,
       );
     }
@@ -68,7 +79,7 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
         return responderError(
           500,
           'CONFIG_INCOMPLETE',
-          'Configuración de autenticación incompleta en el servidor.',
+          MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
           headers,
         );
       }
@@ -80,10 +91,26 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
           headers,
         );
       }
+      if (code === 'USUARIO_EXISTENTE') {
+        return responderError(
+          409,
+          'USUARIO_EXISTENTE',
+          'Este correo ya está registrado.',
+          headers,
+        );
+      }
+      if (code === 'INVALID_CREDENTIALS') {
+        return responderError(
+          401,
+          'INVALID_CREDENTIALS',
+          'Correo o contraseña incorrectos.',
+          headers,
+        );
+      }
       return responderError(
-        401,
-        'INVALID_CREDENTIALS',
-        'Correo o contraseña incorrectos.',
+        503,
+        'AUTH_SERVICE_UNAVAILABLE',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
         headers,
       );
     }
@@ -112,7 +139,7 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
     return responderError(
       500,
       'INTERNAL_ERROR',
-      'Error interno al procesar la solicitud.',
+      MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       headers,
     );
   }
@@ -122,12 +149,22 @@ export async function manejarRefrescarSesion(req: Request): Promise<Response> {
   const { esValida, headers } = ValidacionPeticion(req);
 
   if (!esValida) {
-    return responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers);
+    return responderError(
+      403,
+      'ORIGIN_NOT_ALLOWED',
+      'No pudimos validar el origen de la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   if (req.method !== 'POST') {
     headers.set('Allow', 'POST, OPTIONS');
-    return responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers);
+    return responderError(
+      405,
+      'METHOD_NOT_ALLOWED',
+      'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   try {
@@ -136,7 +173,7 @@ export async function manejarRefrescarSesion(req: Request): Promise<Response> {
       return responderError(
         401,
         'MISSING_REFRESH_TOKEN',
-        'No hay una sesión activa.',
+        MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
         headers,
       );
     }
@@ -147,7 +184,7 @@ export async function manejarRefrescarSesion(req: Request): Promise<Response> {
       return responderError(
         500,
         'CONFIG_INCOMPLETE',
-        'Configuración de autenticación incompleta en el servidor.',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
         headers,
       );
     }
@@ -158,7 +195,7 @@ export async function manejarRefrescarSesion(req: Request): Promise<Response> {
       return responderError(
         401,
         'REFRESH_FAILED',
-        'Tu sesión expiró. Inicia sesión nuevamente.',
+        MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
         headers,
       );
     }
@@ -180,7 +217,7 @@ export async function manejarRefrescarSesion(req: Request): Promise<Response> {
     return responderError(
       500,
       'INTERNAL_ERROR',
-      'Error interno al procesar la solicitud.',
+      MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       headers,
     );
   }
@@ -190,12 +227,22 @@ export async function manejarCerrarSesion(req: Request): Promise<Response> {
   const { esValida, headers } = ValidacionPeticion(req);
 
   if (!esValida) {
-    return responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers);
+    return responderError(
+      403,
+      'ORIGIN_NOT_ALLOWED',
+      'No pudimos validar el origen de la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   if (req.method !== 'POST') {
     headers.set('Allow', 'POST, OPTIONS');
-    return responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers);
+    return responderError(
+      405,
+      'METHOD_NOT_ALLOWED',
+      'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
   }
 
   headers.append('Set-Cookie', construirCookieBorrado(req));

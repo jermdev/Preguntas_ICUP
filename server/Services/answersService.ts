@@ -1,4 +1,5 @@
 import type { ProxyResult, SupabaseProxyConfig } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
@@ -40,7 +41,11 @@ export async function obtenerRespuestasPorPregunta(
   }
 
   if (!Number.isInteger(questionId) || questionId <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'El ID de la pregunta debe ser un entero positivo.');
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'No pudimos identificar la pregunta seleccionada. Recarga la página e intenta nuevamente.',
+    );
   }
 
   try {
@@ -56,7 +61,7 @@ export async function obtenerRespuestasPorPregunta(
     return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as AnswerItem[] };
   } catch (error) {
     console.error('Error interno en obtenerRespuestasPorPregunta:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al consultar las respuestas.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -72,12 +77,16 @@ export async function crearRespuesta(
   }
 
   if (!Number.isInteger(questionId) || questionId <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'El ID de la pregunta debe ser un entero positivo.');
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'No pudimos identificar la pregunta seleccionada. Recarga la página e intenta nuevamente.',
+    );
   }
 
   const answer = asCleanString(answerText);
   if (!answer) {
-    return createErrorResult(422, 'VALIDATION_ERROR', 'La respuesta no puede estar vacía');
+    return createErrorResult(422, 'VALIDATION_ERROR', 'Escribe tu respuesta antes de publicarla.');
   }
 
   try {
@@ -93,13 +102,17 @@ export async function crearRespuesta(
 
     const row = extractFirstRow<AnswerMutationResult>(data);
     if (!row) {
-      return createErrorResult(500, 'EMPTY_RESPONSE', 'Supabase no devolvió la respuesta creada.');
+      return createErrorResult(
+        500,
+        'EMPTY_RESPONSE',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+      );
     }
 
     return { ok: true, status: 201, data: row };
   } catch (error) {
     console.error('Error interno en crearRespuesta:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al crear la respuesta.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -115,12 +128,20 @@ export async function actualizarRespuesta(
   }
 
   if (!Number.isInteger(answerId) || answerId <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'El ID de la respuesta debe ser un entero positivo.');
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'No pudimos identificar la respuesta seleccionada. Recarga la página e intenta nuevamente.',
+    );
   }
 
   const answer = asCleanString(answerText);
   if (!answer) {
-    return createErrorResult(422, 'VALIDATION_ERROR', 'La respuesta no puede estar vacía');
+    return createErrorResult(
+      422,
+      'VALIDATION_ERROR',
+      'La respuesta no puede quedar vacía. Escribe el contenido antes de guardar.',
+    );
   }
 
   try {
@@ -136,13 +157,17 @@ export async function actualizarRespuesta(
 
     const row = extractFirstRow<AnswerMutationResult>(data);
     if (!row) {
-      return createErrorResult(500, 'EMPTY_RESPONSE', 'Supabase no devolvió la respuesta actualizada.');
+      return createErrorResult(
+        500,
+        'EMPTY_RESPONSE',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+      );
     }
 
     return { ok: true, status: 200, data: row };
   } catch (error) {
     console.error('Error interno en actualizarRespuesta:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al actualizar la respuesta.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -157,7 +182,11 @@ export async function eliminarRespuesta(
   }
 
   if (!Number.isInteger(answerId) || answerId <= 0) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'El ID de la respuesta debe ser un entero positivo.');
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'No pudimos identificar la respuesta seleccionada. Recarga la página e intenta nuevamente.',
+    );
   }
 
   try {
@@ -173,6 +202,6 @@ export async function eliminarRespuesta(
     return { ok: true, status: 200, data: { deleted: true } };
   } catch (error) {
     console.error('Error interno en eliminarRespuesta:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al eliminar la respuesta.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }

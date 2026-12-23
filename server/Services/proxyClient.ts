@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { ProxyError, ProxyResult, SupabaseProxyConfig } from '../types.ts';
 import { asCleanString } from './helpers.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 
 interface SupabaseLikeError {
   code?: string | null;
@@ -53,9 +54,10 @@ export function createProxyClient(
 
 export function validateProxyConfig(config: SupabaseProxyConfig): ProxyError | null {
   if (!config.supabaseUrl?.trim() || !config.anonKey?.trim()) {
+    console.error('Configuración de Supabase incompleta: faltan API_BASE_URL o SUPABASE_ANON_KEY.');
     return {
       code: 'CONFIG_INCOMPLETE',
-      message: 'Configuración de Supabase (API_BASE_URL / SUPABASE_ANON_KEY) incompleta en el servidor.',
+      message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       status: 500,
     };
   }
@@ -83,7 +85,14 @@ export function mapSupabaseError<T>(
 
   // 1. Coincidencia exacta por mensaje de negocio (P0001)
   if (Object.hasOwn(ERROR_MESSAGE_STATUS_MAP, message)) {
-    return createErrorResult<T>(ERROR_MESSAGE_STATUS_MAP[message], code, message);
+    const status = ERROR_MESSAGE_STATUS_MAP[message];
+    if (message === 'No autenticado') {
+      return createErrorResult<T>(status, 'UNAUTHORIZED', MENSAJES_ERROR_USUARIO.SESION_EXPIRADA);
+    }
+    if (message === 'No autorizado') {
+      return createErrorResult<T>(status, 'FORBIDDEN', MENSAJES_ERROR_USUARIO.SIN_PERMISOS);
+    }
+    return createErrorResult<T>(status, code, message);
   }
 
   // 2. Errores de API key / JWT (sección 2.4)
@@ -95,7 +104,7 @@ export function mapSupabaseError<T>(
     lowerMessage.includes('jwt')
   ) {
     console.error('Error de autenticación en Supabase:', { code, message, httpStatus });
-    return createErrorResult<T>(401, 'UNAUTHORIZED', 'No autenticado o sesión inválida.');
+    return createErrorResult<T>(401, 'UNAUTHORIZED', MENSAJES_ERROR_USUARIO.SESION_EXPIRADA);
   }
 
   // 3. Permisos de PostgreSQL / PostgREST
@@ -107,38 +116,51 @@ export function mapSupabaseError<T>(
     return createErrorResult<T>(
       status,
       status === 401 ? 'UNAUTHORIZED' : 'FORBIDDEN',
-      status === 401 ? 'No autenticado.' : 'No tienes permiso para realizar esta acción.',
+      status === 401
+        ? MENSAJES_ERROR_USUARIO.SESION_EXPIRADA
+        : 'No tienes permiso para realizar esta acción.',
     );
   }
 
   if (code === 'PGRST202') {
     console.error('Recurso RPC no encontrado en Supabase:', { code, message, httpStatus });
-    return createErrorResult<T>(404, 'NOT_FOUND', 'El recurso solicitado no existe.');
+    return createErrorResult<T>(404, 'NOT_FOUND', MENSAJES_ERROR_USUARIO.NO_ENCONTRADO);
   }
 
   if (code === '23503') {
     console.error('Violación de llave foránea en Supabase:', { code, details: error.details, httpStatus });
-    return createErrorResult<T>(409, 'RELATED_RESOURCE_MISSING', 'El recurso relacionado no existe.');
+    return createErrorResult<T>(
+      409,
+      'RELATED_RESOURCE_MISSING',
+      'No encontramos uno de los datos relacionados. Recarga la página e intenta nuevamente.',
+    );
   }
 
   if (code === '23505') {
     console.error('Violación de unicidad en Supabase:', { code, details: error.details, httpStatus });
-    return createErrorResult<T>(409, 'DUPLICATE_RESOURCE', 'El recurso ya existe.');
+    return createErrorResult<T>(
+      409,
+      'DUPLICATE_RESOURCE',
+      'El registro ya existe. Revisa los datos e intenta nuevamente.',
+    );
   }
 
   if (code === '22P02' || code === '22003' || code === 'PGRST102') {
     console.error('Error de entrada en Supabase:', { code, message, httpStatus });
-    return createErrorResult<T>(400, 'INVALID_INPUT', 'Los datos enviados no son válidos.');
+    return createErrorResult<T>(400, 'INVALID_INPUT', MENSAJES_ERROR_USUARIO.DATOS_INVALIDOS);
   }
 
   if (code === 'P0001') {
     console.error('Error P0001 no mapeado en Supabase:', { code, message, httpStatus });
-    return createErrorResult<T>(400, 'BUSINESS_RULE_ERROR', 'No se pudo completar la operación.');
+    return createErrorResult<T>(
+      400,
+      'BUSINESS_RULE_ERROR',
+      MENSAJES_ERROR_USUARIO.DESCONOCIDO,
+    );
   }
 
   console.error('Error no mapeado de Supabase:', { code, message, details: error.details, hint: error.hint, httpStatus });
-  const fallbackStatus = typeof httpStatus === 'number' && httpStatus >= 400 ? httpStatus : 500;
-  return createErrorResult<T>(fallbackStatus, 'SUPABASE_ERROR', 'No se pudo completar la solicitud.');
+  return createErrorResult<T>(500, 'SUPABASE_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
 }
 
 /**

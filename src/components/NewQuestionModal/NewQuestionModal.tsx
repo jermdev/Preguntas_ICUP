@@ -2,12 +2,15 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, EyeOff, Loader2, Send, X } from 'lucide-react';
 import { proxyApi } from '../../services/proxyApi';
 import type { CatalogItem, CreatedQuestion } from '../../types/proxy.types';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './NewQuestionModal.module.css';
 
 export interface NewQuestionModalProps {
   isOpen: boolean;
   categories: CatalogItem[];
   frequencies: CatalogItem[];
+  catalogErrorMessage?: string | null;
+  onRetryCatalogs?: () => void;
   onClose: () => void;
   onCreated: (question: CreatedQuestion) => void;
 }
@@ -16,6 +19,8 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
   isOpen,
   categories,
   frequencies,
+  catalogErrorMessage = null,
+  onRetryCatalogs,
   onClose,
   onCreated,
 }) => {
@@ -82,17 +87,25 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
     const trimmedQuestion = questionText.trim();
 
     if (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0) {
-      setErrorMessage('Selecciona una categoría válida.');
+      setErrorMessage(
+        categories.length === 0
+          ? 'No pudimos cargar las categorías. Cierra esta ventana e intenta nuevamente.'
+          : 'Selecciona una categoría de la lista para poder enviar tu pregunta.',
+      );
       return;
     }
 
     if (!Number.isInteger(parsedFrequencyId) || parsedFrequencyId <= 0) {
-      setErrorMessage('Selecciona una frecuencia válida.');
+      setErrorMessage(
+        frequencies.length === 0
+          ? 'No pudimos cargar las frecuencias. Cierra esta ventana e intenta nuevamente.'
+          : 'Selecciona la frecuencia con la que tienes esta duda.',
+      );
       return;
     }
 
     if (!trimmedQuestion) {
-      setErrorMessage('Escribe tu pregunta antes de enviar.');
+      setErrorMessage('Escribe tu pregunta antes de enviarla.');
       return;
     }
 
@@ -109,7 +122,7 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
       onClose();
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'No se pudo enviar la pregunta. Intenta nuevamente.',
+        getUserFacingError(err, 'No pudimos enviar tu pregunta. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsSubmitting(false);
@@ -142,6 +155,24 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
 
         <hr className={styles.divider} />
 
+        {catalogErrorMessage && (
+          <div className={styles.errorAlert} role="alert">
+            <AlertCircle size={17} aria-hidden="true" />
+            <span>{catalogErrorMessage}</span>
+            {onRetryCatalogs && (
+              <button
+                type="button"
+                className={styles.cancelButton}
+                style={{ marginLeft: 'auto', flexShrink: 0 }}
+                onClick={onRetryCatalogs}
+                disabled={isSubmitting}
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
         {errorMessage && (
           <div className={styles.errorAlert} role="alert">
             <AlertCircle size={17} aria-hidden="true" />
@@ -158,7 +189,10 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
               <select
                 id="new-question-category"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 disabled={isSubmitting || categories.length === 0}
                 className={styles.select}
                 required
@@ -179,7 +213,10 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
               <select
                 id="new-question-frequency"
                 value={frequencyId}
-                onChange={(e) => setFrequencyId(e.target.value)}
+                onChange={(e) => {
+                  setFrequencyId(e.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 disabled={isSubmitting || frequencies.length === 0}
                 className={styles.select}
                 required
@@ -202,7 +239,10 @@ export const NewQuestionModal: React.FC<NewQuestionModalProps> = ({
               id="new-question-text"
               rows={5}
               value={questionText}
-              onChange={(e) => setQuestionText(e.target.value)}
+              onChange={(e) => {
+                setQuestionText(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
               placeholder="Describe tu inquietud con claridad para que los mentores puedan darte una mejor respuesta..."
               disabled={isSubmitting}
               className={styles.textarea}

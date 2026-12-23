@@ -1,4 +1,5 @@
 import type { ProxyResult, SupabaseProxyConfig, UserRole } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
@@ -74,13 +75,13 @@ export async function obtenerMiPerfil(
 
     const row = extractFirstRow<Record<string, unknown>>(data);
     if (!row) {
-      return createErrorResult(404, 'PROFILE_NOT_FOUND', 'Perfil no encontrado');
+      return createErrorResult(404, 'PROFILE_NOT_FOUND', MENSAJES_ERROR_USUARIO.NO_ENCONTRADO);
     }
 
     return { ok: true, status: 200, data: normalizarPerfil(row) };
   } catch (error) {
     console.error('Error interno en obtenerMiPerfil:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al obtener el perfil.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -98,7 +99,11 @@ export async function actualizarMiPerfil(
   const lastNames = asCleanString(payload.last_names);
 
   if (!name) {
-    return createErrorResult(422, 'VALIDATION_ERROR', 'El nombre no puede estar vacío');
+    return createErrorResult(
+      422,
+      'VALIDATION_ERROR',
+      'Escribe tu nombre antes de guardar los cambios.',
+    );
   }
 
   try {
@@ -114,12 +119,12 @@ export async function actualizarMiPerfil(
 
     const row = extractFirstRow<Record<string, unknown>>(data);
     if (!row) {
-      return createErrorResult(404, 'PROFILE_NOT_FOUND', 'Perfil no encontrado');
+      return createErrorResult(404, 'PROFILE_NOT_FOUND', MENSAJES_ERROR_USUARIO.NO_ENCONTRADO);
     }
 
     return { ok: true, status: 200, data: normalizarPerfilActualizado(row) };
   } catch (error) {
     console.error('Error interno en actualizarMiPerfil:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al actualizar el perfil.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }

@@ -1,6 +1,8 @@
 import React from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import styles from './LoadingState.module.css';
+import { MENSAJES_ERROR_USUARIO } from '../../../shared/mensajesError';
+import { getUserFacingError } from '../../utils/userFacingError';
 
 // ── Componente de Carga ──────────────────────────────────────
 
@@ -26,7 +28,9 @@ export const ApiErrorDisplay: React.FC<ApiErrorDisplayProps> = ({ error, onRetry
       <WifiOff className={styles.errorIcon} aria-hidden="true" />
     </div>
     <h3 className={styles.errorTitle}>No se pudieron cargar las preguntas</h3>
-    <p className={styles.errorMessage}>{error.message}</p>
+    <p className={styles.errorMessage}>
+      {getUserFacingError(error, MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION)}
+    </p>
     <button
       type="button"
       className={styles.retryButton}

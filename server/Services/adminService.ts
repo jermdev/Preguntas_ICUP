@@ -1,4 +1,5 @@
 import type { ProxyResult, StaffRole, SupabaseProxyConfig, UserRole } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
@@ -43,13 +44,13 @@ export async function cambiarRolUsuario(
     return createErrorResult(
       400,
       'VALIDATION_ERROR',
-      'El ID del usuario debe ser un entero positivo de public.users.',
+      'Ingresa un ID de usuario válido (número entero positivo).',
     );
   }
 
   const normalizedRole = asCleanString(roleName).toLowerCase();
   if (!VALID_ROLES.includes(normalizedRole as UserRole)) {
-    return createErrorResult(422, 'VALIDATION_ERROR', 'El rol especificado no es válido');
+    return createErrorResult(422, 'VALIDATION_ERROR', 'Selecciona un rol válido.');
   }
 
   try {
@@ -74,7 +75,7 @@ export async function cambiarRolUsuario(
     };
   } catch (error) {
     console.error('Error interno en cambiarRolUsuario:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al cambiar el rol del usuario.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 
@@ -94,15 +95,19 @@ export async function invitarStaff(
   const role = asCleanString(payload.role).toLowerCase();
 
   if (!email || !EMAIL_REGEX.test(email)) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'Correo inválido');
+    return createErrorResult(400, 'VALIDATION_ERROR', 'Ingresa un correo electrónico válido.');
   }
 
   if (!name) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'El nombre es obligatorio');
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'Escribe el nombre del miembro del equipo.',
+    );
   }
 
   if (!VALID_STAFF_ROLES.includes(role as StaffRole)) {
-    return createErrorResult(400, 'VALIDATION_ERROR', 'Rol inválido');
+    return createErrorResult(400, 'VALIDATION_ERROR', 'Selecciona un rol válido.');
   }
 
   const controller = new AbortController();
@@ -143,16 +148,20 @@ export async function invitarStaff(
         return createErrorResult(403, 'FORBIDDEN', 'No tienes permiso para invitar al miembro del equipo.');
       }
       if (response.status === 404) {
-        return createErrorResult(404, 'NOT_FOUND', 'El servicio de invitaciones no está disponible.');
+        return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
       }
       if (response.status === 409) {
         return createErrorResult(409, 'DUPLICATE_RESOURCE', 'El usuario ya existe o ya fue invitado.');
       }
       if (response.status >= 500) {
-        return createErrorResult(502, 'UPSTREAM_ERROR', 'Error en el servicio de invitaciones.');
+        return createErrorResult(502, 'UPSTREAM_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
       }
 
-      return createErrorResult(400, 'STAFF_INVITE_FAILED', 'No se pudo invitar al miembro del equipo.');
+      return createErrorResult(
+        400,
+        'STAFF_INVITE_FAILED',
+        'No pudimos enviar la invitación. Revisa los datos e intenta nuevamente.',
+      );
     }
 
     return { ok: true, status: 200, data: { ok: true } };
@@ -162,11 +171,11 @@ export async function invitarStaff(
       return createErrorResult(
         504,
         'UPSTREAM_TIMEOUT',
-        'El servicio de invitaciones tardó demasiado en responder.',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       );
     }
     console.error('Error interno en invitarStaff:', error);
-    return createErrorResult(500, 'INTERNAL_ERROR', 'Error interno al invitar al miembro del equipo.');
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   } finally {
     clearTimeout(timeoutId);
   }

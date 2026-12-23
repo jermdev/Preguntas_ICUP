@@ -19,9 +19,11 @@ import {
   type UserProfile,
   type UserRole,
 } from '../types/proxy.types';
+import { esErrorTecnico, MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError';
 
 const TOKEN_STORAGE_KEY = 'icup_access_token';
 const SESSION_EXPIRY_KEY = 'icup_token_expires_at';
+const REQUEST_TIMEOUT_MS = 15_000;
 
 export function getStoredToken(): string | null {
   try {
@@ -64,30 +66,92 @@ export function clearStoredToken(): void {
   }
 }
 
-function extractErrorMessage(body: unknown, fallbackStatus: number): { message: string; code: string } {
-  if (body && typeof body === 'object') {
-    const obj = body as Record<string, unknown>;
-    if (obj.error && typeof obj.error === 'object') {
-      const errObj = obj.error as Record<string, unknown>;
-      const message =
-        typeof errObj.message === 'string' && errObj.message.trim()
-          ? errObj.message
-          : `Error en la solicitud (HTTP ${fallbackStatus})`;
-      const code =
-        typeof errObj.code === 'string' && errObj.code.trim() ? errObj.code : 'API_ERROR';
-      return { message, code };
-    }
-    if (typeof obj.error === 'string' && obj.error.trim()) {
-      return { message: obj.error, code: 'API_ERROR' };
-    }
-    if (typeof obj.message === 'string' && obj.message.trim()) {
-      return { message: obj.message, code: 'API_ERROR' };
-    }
+interface ParsedErrorBody {
+  message: string;
+  code: string;
+}
+
+function parseErrorBody(body: unknown): ParsedErrorBody | null {
+  if (!body || typeof body !== 'object') {
+    return null;
   }
-  return {
-    message: `Error al comunicarse con el servidor (HTTP ${fallbackStatus})`,
-    code: 'API_ERROR',
-  };
+
+  const obj = body as Record<string, unknown>;
+
+  if (obj.error && typeof obj.error === 'object') {
+    const errObj = obj.error as Record<string, unknown>;
+    return {
+      message: typeof errObj.message === 'string' ? errObj.message.trim() : '',
+      code:
+        typeof errObj.code === 'string' && errObj.code.trim()
+          ? errObj.code.trim()
+          : 'API_ERROR',
+    };
+  }
+
+  if (typeof obj.error === 'string' && obj.error.trim()) {
+    return { message: obj.error.trim(), code: 'API_ERROR' };
+  }
+
+  if (typeof obj.message === 'string' && obj.message.trim()) {
+    return { message: obj.message.trim(), code: 'API_ERROR' };
+  }
+
+  return null;
+}
+
+/**
+ * Convierte cualquier respuesta no exitosa en un ProxyApiError con un
+ * mensaje seguro para el usuario. Los detalles técnicos solo se registran
+ * en consola y nunca se muestran en la interfaz.
+ */
+function buildApiError(status: number, body: unknown): ProxyApiError {
+  const parsed = parseErrorBody(body);
+  const code = parsed?.code ?? 'API_ERROR';
+  const serverMessage = parsed?.message ?? '';
+
+  // Fallos de infraestructura/servidor: mensaje genérico de la aplicación.
+  if (esErrorTecnico(status, code)) {
+    console.error('[API] Error del servidor:', { status, code, message: serverMessage });
+    return new ProxyApiError(MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION, status, code);
+  }
+
+  // Sesión expirada o token inválido (no aplica a credenciales incorrectas del login).
+  if (
+    code === 'MISSING_TOKEN' ||
+    code === 'REFRESH_FAILED' ||
+    code === 'MISSING_REFRESH_TOKEN' ||
+    code === 'UNAUTHORIZED' ||
+    (status === 401 && code !== 'INVALID_CREDENTIALS' && code !== 'EMAIL_NOT_CONFIRMED')
+  ) {
+    return new ProxyApiError(MENSAJES_ERROR_USUARIO.SESION_EXPIRADA, status, code);
+  }
+
+  if (status === 401 && code === 'INVALID_CREDENTIALS') {
+    return new ProxyApiError(serverMessage || 'Correo o contraseña incorrectos.', status, code);
+  }
+
+  if ((status === 401 || status === 403) && code === 'EMAIL_NOT_CONFIRMED') {
+    return new ProxyApiError(
+      serverMessage || 'Debes confirmar tu correo electrónico antes de iniciar sesión.',
+      status,
+      code,
+    );
+  }
+
+  if (status === 403) {
+    return new ProxyApiError(serverMessage || MENSAJES_ERROR_USUARIO.SIN_PERMISOS, status, code);
+  }
+
+  if (status === 404) {
+    return new ProxyApiError(serverMessage || MENSAJES_ERROR_USUARIO.NO_ENCONTRADO, status, code);
+  }
+
+  if (status === 400 || status === 409 || status === 422) {
+    return new ProxyApiError(serverMessage || MENSAJES_ERROR_USUARIO.VALIDACION, status, code);
+  }
+
+  return new ProxyApiError(MENSAJES_ERROR_USUARIO.SOLICITUD_INVALIDA, status, code);
 }
 
 let unauthorizedHandler: (() => void) | null = null;
@@ -174,7 +238,11 @@ async function requestJson<T>(
     if ((!token || isTokenExpired()) && canRefresh && !hasRetried) {
       const refreshed = await refreshAccessToken();
       if (!refreshed) {
-        throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'MISSING_TOKEN');
+        throw new ProxyApiError(
+          MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
+          401,
+          'MISSING_TOKEN',
+        );
       }
       token = getStoredToken();
       hasRetried = true;
@@ -182,32 +250,55 @@ async function requestJson<T>(
 
     if (!token) {
       unauthorizedHandler?.();
-      throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'MISSING_TOKEN');
+      throw new ProxyApiError(
+        MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
+        401,
+        'MISSING_TOKEN',
+      );
     }
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(path, {
-    credentials: 'same-origin',
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      credentials: 'same-origin',
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ProxyApiError(MENSAJES_ERROR_USUARIO.TIEMPO_AGOTADO, 0, 'TIMEOUT');
+    }
+    throw new ProxyApiError(MENSAJES_ERROR_USUARIO.RED, 0, 'NETWORK_ERROR');
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   if (response.status === 401 && canRefresh && !hasRetried) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
       return requestJson<T>(path, options, requiresAuth, true);
     }
-    throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'REFRESH_FAILED');
+    throw new ProxyApiError(
+      MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
+      401,
+      'REFRESH_FAILED',
+    );
   }
 
   let parsedBody: unknown = null;
+  let parseFailed = false;
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('application/json')) {
     try {
       parsedBody = await response.json();
     } catch {
-      parsedBody = null;
+      parseFailed = true;
     }
   }
 
@@ -215,8 +306,15 @@ async function requestJson<T>(
     if (response.status === 401 && requiresAuth && !canRefresh) {
       unauthorizedHandler?.();
     }
-    const { message, code } = extractErrorMessage(parsedBody, response.status);
-    throw new ProxyApiError(message, response.status, code);
+    throw buildApiError(response.status, parsedBody);
+  }
+
+  if (parseFailed || parsedBody === null) {
+    throw new ProxyApiError(
+      MENSAJES_ERROR_USUARIO.RESPUESTA_INESPERADA,
+      0,
+      'INVALID_RESPONSE',
+    );
   }
 
   return parsedBody as T;
@@ -250,7 +348,7 @@ export const proxyApi = {
   async refresh(): Promise<void> {
     const ok = await refreshAccessToken();
     if (!ok) {
-      throw new ProxyApiError('Tu sesión ha expirado. Inicia sesión nuevamente.', 401, 'REFRESH_FAILED');
+      throw new ProxyApiError(MENSAJES_ERROR_USUARIO.SESION_EXPIRADA, 401, 'REFRESH_FAILED');
     }
   },
 

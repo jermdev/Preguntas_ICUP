@@ -18,6 +18,7 @@ import { proxyApi } from '../../services/proxyApi';
 import { useAuth } from '../../context/AuthContext';
 import type { AnswerItem, ProxyQuestion } from '../../types/proxy.types';
 import { formatQuestionDate } from '../../utils/formatDate';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './QuestionAnswersModal.module.css';
 
 export interface QuestionAnswersModalProps {
@@ -57,7 +58,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
       setAnswers(data);
     } catch (err) {
       setAnswersError(
-        err instanceof Error ? err.message : 'No se pudieron cargar las respuestas.',
+        getUserFacingError(err, 'No pudimos cargar las respuestas. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsLoadingAnswers(false);
@@ -108,7 +109,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
 
     const trimmed = replyText.trim();
     if (!trimmed) {
-      setReplyError('Escribe una respuesta antes de enviarla.');
+      setReplyError('Escribe tu respuesta antes de publicarla.');
       return;
     }
 
@@ -122,7 +123,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
       onAnswersChanged?.(question.question_id, updated.length);
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : 'No se pudo publicar la respuesta.',
+        getUserFacingError(err, 'No pudimos publicar la respuesta. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsSubmittingReply(false);
@@ -138,7 +139,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
   const handleSaveEdit = async (answerId: number): Promise<void> => {
     const trimmed = editingText.trim();
     if (!trimmed) {
-      setAnswersError('La respuesta no puede quedar vacía.');
+      setAnswersError('La respuesta no puede quedar vacía. Escribe el contenido antes de guardar.');
       return;
     }
 
@@ -152,7 +153,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
       setAnswers(updated);
     } catch (err) {
       setAnswersError(
-        err instanceof Error ? err.message : 'No se pudo actualizar la respuesta.',
+        getUserFacingError(err, 'No pudimos actualizar la respuesta. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsSavingEdit(false);
@@ -169,7 +170,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
       onAnswersChanged?.(question.question_id, updated.length);
     } catch (err) {
       setAnswersError(
-        err instanceof Error ? err.message : 'No se pudo eliminar la respuesta.',
+        getUserFacingError(err, 'No pudimos eliminar la respuesta. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setDeletingAnswerId(null);
@@ -253,6 +254,16 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
             <div className={styles.errorAlert} role="alert">
               <AlertCircle size={16} aria-hidden="true" />
               <span>{answersError}</span>
+              {!isLoadingAnswers && (
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  style={{ marginLeft: 'auto', flexShrink: 0 }}
+                  onClick={() => void loadAnswers(question.question_id)}
+                >
+                  Reintentar
+                </button>
+              )}
             </div>
           )}
 
@@ -293,7 +304,10 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
                         <textarea
                           rows={4}
                           value={editingText}
-                          onChange={(e) => setEditingText(e.target.value)}
+                          onChange={(e) => {
+                            setEditingText(e.target.value);
+                            if (answersError) setAnswersError(null);
+                          }}
                           className={styles.textarea}
                           disabled={isSavingEdit}
                         />
@@ -385,7 +399,10 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
                   id="mentor-reply-textarea"
                   rows={4}
                   value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
+                  onChange={(e) => {
+                    setReplyText(e.target.value);
+                    if (replyError) setReplyError(null);
+                  }}
                   placeholder="Redacta una respuesta clara, bíblica y pastoral..."
                   className={styles.textarea}
                   disabled={isSubmittingReply}

@@ -1,4 +1,5 @@
 import type { ProxyResult, SupabaseProxyConfig } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import {
   createErrorResult,
   createProxyClient,
@@ -36,7 +37,7 @@ async function listarCatalogo(
     return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as CatalogItem[] };
   } catch (error) {
     console.error(`Error interno al consultar catálogo ${tableName}:`, error);
-    return createErrorResult(500, 'INTERNAL_ERROR', `Error interno al consultar ${tableName}.`);
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }
 

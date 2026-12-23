@@ -26,7 +26,7 @@ export async function manejarCambiarRolUsuario(
     return responderError(
       400,
       'VALIDATION_ERROR',
-      'El ID del usuario debe ser un entero positivo de public.users.',
+      'Ingresa un ID de usuario válido (número entero positivo).',
       headers,
     );
   }
@@ -38,7 +38,7 @@ export async function manejarCambiarRolUsuario(
 
   const rawRole = bodyResult.body.role_name ?? bodyResult.body.role;
   if (typeof rawRole !== 'string' || !rawRole.trim()) {
-    return responderError(422, 'VALIDATION_ERROR', 'El rol especificado no es válido', headers);
+    return responderError(422, 'VALIDATION_ERROR', 'Selecciona un rol válido.', headers);
   }
 
   const resultado = await cambiarRolUsuario(config, accessToken, targetUserId, rawRole);
@@ -61,17 +61,22 @@ export async function manejarInvitarStaff(req: Request): Promise<Response> {
   }
 
   const { email, name, last_names, role } = bodyResult.body;
-  if (typeof email !== 'string') {
-    return responderError(400, 'VALIDATION_ERROR', 'Correo inválido', headers);
+  if (typeof email !== 'string' || !email.trim()) {
+    return responderError(400, 'VALIDATION_ERROR', 'Ingresa un correo electrónico válido.', headers);
   }
   if (typeof name !== 'string' || !name.trim()) {
-    return responderError(400, 'VALIDATION_ERROR', 'El nombre es obligatorio', headers);
+    return responderError(
+      400,
+      'VALIDATION_ERROR',
+      'Escribe el nombre del miembro del equipo.',
+      headers,
+    );
   }
   if (typeof role !== 'string') {
-    return responderError(400, 'VALIDATION_ERROR', 'Rol inválido', headers);
+    return responderError(400, 'VALIDATION_ERROR', 'Selecciona un rol válido.', headers);
   }
   if (last_names !== undefined && last_names !== null && typeof last_names !== 'string') {
-    return responderError(400, 'VALIDATION_ERROR', 'last_names debe ser texto.', headers);
+    return responderError(400, 'VALIDATION_ERROR', 'Los apellidos deben ser texto.', headers);
   }
 
   const resultado = await invitarStaff(config, accessToken, {

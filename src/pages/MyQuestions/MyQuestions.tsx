@@ -13,6 +13,7 @@ import { ProxyQuestionCard } from '../../components/ProxyQuestionCard';
 import { QuestionAnswersModal } from '../../components/QuestionAnswersModal';
 import { proxyApi } from '../../services/proxyApi';
 import type { CatalogItem, ProxyQuestion } from '../../types/proxy.types';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from '../../styles/QuestionsBoard.module.css';
 
 export const MyQuestions: React.FC = () => {
@@ -22,6 +23,7 @@ export const MyQuestions: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [catalogErrorMessage, setCatalogErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -32,6 +34,7 @@ export const MyQuestions: React.FC = () => {
   const [selectedQuestion, setSelectedQuestion] = useState<ProxyQuestion | null>(null);
 
   const loadCatalogs = useCallback(async (): Promise<void> => {
+    setCatalogErrorMessage(null);
     try {
       const [cats, freqs] = await Promise.all([
         proxyApi.getCategories(),
@@ -39,8 +42,13 @@ export const MyQuestions: React.FC = () => {
       ]);
       setCategories(cats);
       setFrequencies(freqs);
-    } catch {
-      // Catalogs errors will surface when opening the modal if needed
+    } catch (err) {
+      setCatalogErrorMessage(
+        getUserFacingError(
+          err,
+          'No pudimos cargar las categorías y frecuencias. Intenta nuevamente en unos momentos.',
+        ),
+      );
     }
   }, []);
 
@@ -62,7 +70,7 @@ export const MyQuestions: React.FC = () => {
         setQuestions(data);
       } catch (err) {
         setErrorMessage(
-          err instanceof Error ? err.message : 'No se pudieron cargar tus preguntas.',
+          getUserFacingError(err, 'No pudimos cargar tus preguntas. Intenta nuevamente en unos momentos.'),
         );
       } finally {
         setIsLoading(false);
@@ -256,6 +264,8 @@ export const MyQuestions: React.FC = () => {
         isOpen={isNewModalOpen}
         categories={categories}
         frequencies={frequencies}
+        catalogErrorMessage={catalogErrorMessage}
+        onRetryCatalogs={() => void loadCatalogs()}
         onClose={() => setIsNewModalOpen(false)}
         onCreated={handleQuestionCreated}
       />

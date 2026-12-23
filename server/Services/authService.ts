@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseProxyConfig } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 import { asCleanString } from './helpers.ts';
 
 export interface AuthUser {
@@ -13,7 +14,13 @@ export interface AuthUser {
 }
 
 export interface AuthError {
-  code: 'CONFIG_INCOMPLETE' | 'INVALID_CREDENTIALS' | 'EMAIL_NOT_CONFIRMED' | 'INTERNAL_ERROR' | 'USUARIO_EXISTENTE';
+  code:
+    | 'CONFIG_INCOMPLETE'
+    | 'INVALID_CREDENTIALS'
+    | 'EMAIL_NOT_CONFIRMED'
+    | 'INTERNAL_ERROR'
+    | 'AUTH_SERVICE_UNAVAILABLE'
+    | 'USUARIO_EXISTENTE';
   message: string;
 }
 
@@ -65,6 +72,7 @@ function mapearErrorAuth(error: { code?: string | null; message?: string | null 
   const rawCode = asCleanString(error.code).toLowerCase();
   const rawMessage = asCleanString(error.message).toLowerCase();
 
+  // Los detalles técnicos solo quedan en los logs del servidor.
   console.error('Error de autenticación en Supabase:', {
     code: error.code,
     message: error.message,
@@ -77,9 +85,43 @@ function mapearErrorAuth(error: { code?: string | null; message?: string | null 
     };
   }
 
+  if (
+    rawCode === 'user_already_exists' ||
+    rawCode === 'user_exists' ||
+    rawMessage.includes('already registered') ||
+    rawMessage.includes('already been registered')
+  ) {
+    return {
+      code: 'USUARIO_EXISTENTE',
+      message: 'Este correo ya está registrado.',
+    };
+  }
+
+  if (
+    rawCode === 'invalid_credentials' ||
+    rawCode === 'invalid_grant' ||
+    rawCode === 'user_not_found' ||
+    rawMessage.includes('invalid login credentials') ||
+    rawMessage.includes('invalid_grant')
+  ) {
+    return {
+      code: 'INVALID_CREDENTIALS',
+      message: 'Correo o contraseña incorrectos.',
+    };
+  }
+
+  // Cualquier otro fallo (red, Supabase caído, configuración, etc.)
+  // se presenta como un problema genérico de la aplicación.
   return {
-    code: 'INVALID_CREDENTIALS',
-    message: 'Correo o contraseña incorrectos.',
+    code: 'AUTH_SERVICE_UNAVAILABLE',
+    message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+  };
+}
+
+function errorServicioAutenticacion(): AuthError {
+  return {
+    code: 'AUTH_SERVICE_UNAVAILABLE',
+    message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
   };
 }
 
@@ -88,10 +130,7 @@ function normlalizarRespuesta(data: any): AutenticacionResponse {
     return {
       ok: false,
       autenticado: false,
-      error: {
-        code: 'INVALID_CREDENTIALS',
-        message: 'Correo o contraseña incorrectos.',
-      },
+      error: errorServicioAutenticacion(),
     };
   }
 
@@ -109,10 +148,7 @@ function normlalizarRespuesta(data: any): AutenticacionResponse {
     return {
       ok: false,
       autenticado: false,
-      error: {
-        code: 'INVALID_CREDENTIALS',
-        message: 'Correo o contraseña incorrectos.',
-      },
+      error: errorServicioAutenticacion(),
     };
   }
 
@@ -134,10 +170,7 @@ function normlalizarRespuesta(data: any): AutenticacionResponse {
     return {
       ok: false,
       autenticado: false,
-      error: {
-        code: 'INVALID_CREDENTIALS',
-        message: 'Correo o contraseña incorrectos.',
-      },
+      error: errorServicioAutenticacion(),
     };
   }
 
@@ -172,27 +205,36 @@ export async function loginUsuario(
       autenticado: false,
       error: {
         code: 'CONFIG_INCOMPLETE',
-        message: 'Configuración de autenticación incompleta en el servidor.',
+        message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       },
     };
   }
 
-  const supabase = createAnonClient(config);
+  try {
+    const supabase = createAnonClient(config);
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: payload.email.trim(),
-    password: payload.password,
-  });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: payload.email.trim(),
+      password: payload.password,
+    });
 
-  if (error) {
+    if (error) {
+      return {
+        ok: false,
+        autenticado: false,
+        error: mapearErrorAuth(error),
+      };
+    }
+
+    return normlalizarRespuesta(data);
+  } catch (error) {
+    console.error('Error inesperado en loginUsuario:', error);
     return {
       ok: false,
       autenticado: false,
-      error: mapearErrorAuth(error),
+      error: errorServicioAutenticacion(),
     };
   }
-
-  return normlalizarRespuesta(data);
 }
 
 export async function registrarUsuario(
@@ -206,33 +248,42 @@ export async function registrarUsuario(
       autenticado: false,
       error: {
         code: 'CONFIG_INCOMPLETE',
-        message: 'Configuración de autenticación incompleta en el servidor.',
+        message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
       },
     };
   }
 
-  const supabase = createAnonClient(config);
+  try {
+    const supabase = createAnonClient(config);
 
-  const { data, error } = await supabase.auth.signUp({
-    email: payload.email.trim(),
-    password: payload.password,
-    options: {
-      data: {
-        name: payload.name,
-        last_names: payload.last_name,
+    const { data, error } = await supabase.auth.signUp({
+      email: payload.email.trim(),
+      password: payload.password,
+      options: {
+        data: {
+          name: payload.name,
+          last_names: payload.last_name,
+        },
       },
-    },
-  });
+    });
 
-  if (error) {
+    if (error) {
+      return {
+        ok: false,
+        autenticado: false,
+        error: mapearErrorAuth(error),
+      };
+    }
+
+    return normlalizarRespuesta(data);
+  } catch (error) {
+    console.error('Error inesperado en registrarUsuario:', error);
     return {
       ok: false,
       autenticado: false,
-      error: mapearErrorAuth(error),
+      error: errorServicioAutenticacion(),
     };
   }
-
-  return normlalizarRespuesta(data);
 }
 
 export async function refrescarSesion(

@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../../context/AuthContext';
+import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './Login.module.css';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const Login: React.FC = () => {
   const { isAuthenticated, role, login } = useAuth();
@@ -23,8 +26,20 @@ export const Login: React.FC = () => {
     setErrorMessage(null);
 
     const cleanEmail = email.trim();
-    if (!cleanEmail || !password) {
-      setErrorMessage('Por favor ingresa tu correo electrónico y contraseña.');
+    if (!cleanEmail && !password) {
+      setErrorMessage('Ingresa tu correo electrónico y tu contraseña para continuar.');
+      return;
+    }
+    if (!cleanEmail) {
+      setErrorMessage('Ingresa tu correo electrónico para continuar.');
+      return;
+    }
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      setErrorMessage('Ingresa un correo electrónico válido (por ejemplo, nombre@dominio.com).');
+      return;
+    }
+    if (!password) {
+      setErrorMessage('Ingresa tu contraseña para continuar.');
       return;
     }
 
@@ -34,7 +49,7 @@ export const Login: React.FC = () => {
       navigate(getHomePathForRole(userProfile.role_name), { replace: true });
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'No se pudo iniciar sesión. Intenta nuevamente.',
+        getUserFacingError(err, 'No pudimos iniciar sesión. Intenta nuevamente en unos momentos.'),
       );
     } finally {
       setIsSubmitting(false);
@@ -74,7 +89,10 @@ export const Login: React.FC = () => {
                 autoComplete="email"
                 placeholder="tucorreo@ejemplo.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 disabled={isSubmitting}
                 className={styles.input}
                 required
@@ -94,7 +112,10 @@ export const Login: React.FC = () => {
                 autoComplete="current-password"
                 placeholder="••••••••"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
                 disabled={isSubmitting}
                 className={`${styles.input} ${styles.inputWithAction}`}
                 required

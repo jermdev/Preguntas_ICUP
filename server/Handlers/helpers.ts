@@ -1,4 +1,5 @@
 import type { ProxyResult, SupabaseProxyConfig } from '../types.ts';
+import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
 
 export interface ValidacionPeticionResult {
   esValida: boolean;
@@ -197,7 +198,12 @@ export function validarPeticionAutenticada(
   if (!esValida) {
     return {
       ok: false,
-      response: responderError(403, 'ORIGIN_NOT_ALLOWED', 'Origen no autorizado', headers),
+      response: responderError(
+        403,
+        'ORIGIN_NOT_ALLOWED',
+        'No pudimos validar el origen de la solicitud. Recarga la página e intenta nuevamente.',
+        headers,
+      ),
     };
   }
 
@@ -205,7 +211,12 @@ export function validarPeticionAutenticada(
     headers.set('Allow', [...metodosPermitidos, 'OPTIONS'].join(', '));
     return {
       ok: false,
-      response: responderError(405, 'METHOD_NOT_ALLOWED', 'Método no permitido', headers),
+      response: responderError(
+        405,
+        'METHOD_NOT_ALLOWED',
+        'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+        headers,
+      ),
     };
   }
 
@@ -213,7 +224,12 @@ export function validarPeticionAutenticada(
   if (!accessToken) {
     return {
       ok: false,
-      response: responderError(401, 'MISSING_TOKEN', 'No autenticado', headers),
+      response: responderError(
+        401,
+        'MISSING_TOKEN',
+        MENSAJES_ERROR_USUARIO.SESION_EXPIRADA,
+        headers,
+      ),
     };
   }
 
@@ -236,14 +252,24 @@ export async function parsearJsonBody(
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return {
         ok: false,
-        response: responderError(400, 'INVALID_JSON', 'El cuerpo debe ser un objeto JSON válido.', headers),
+        response: responderError(
+          400,
+          'INVALID_JSON',
+          'No pudimos leer los datos enviados. Recarga la página e intenta nuevamente.',
+          headers,
+        ),
       };
     }
     return { ok: true, body: parsed as Record<string, unknown> };
   } catch {
     return {
       ok: false,
-      response: responderError(400, 'INVALID_JSON', 'JSON inválido.', headers),
+      response: responderError(
+        400,
+        'INVALID_JSON',
+        'No pudimos leer los datos enviados. Recarga la página e intenta nuevamente.',
+        headers,
+      ),
     };
   }
 }
