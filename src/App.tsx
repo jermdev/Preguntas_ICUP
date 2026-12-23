@@ -1,10 +1,9 @@
 import React from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/Header';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { AdminUsers } from './pages/AdminUsers';
-import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { MentorQuestions } from './pages/MentorQuestions';
 import { MyQuestions } from './pages/MyQuestions';
@@ -17,7 +16,7 @@ export const App: React.FC = () => {
       <BrowserRouter>
         <Header />
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
 
           <Route

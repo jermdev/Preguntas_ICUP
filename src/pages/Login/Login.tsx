@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../../context/AuthContext';
 import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './Login.module.css';
@@ -143,13 +143,6 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
-
-        <div className={styles.footer}>
-          <Link to="/" className={styles.backLink}>
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>Volver al visualizador público</span>
-          </Link>
-        </div>
       </section>
     </main>
   );

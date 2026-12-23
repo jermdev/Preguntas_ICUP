@@ -1,5 +1,4 @@
 import http from 'node:http';
-import { manejarPeticionPreguntas } from './Handlers/httpHandler.ts';
 import {
   manejarCerrarSesion,
   manejarPeticionLogin,
@@ -28,7 +27,6 @@ type RouteHandler = (req: Request) => Promise<Response>;
 type ParamRouteHandler = (req: Request, param: string) => Promise<Response>;
 
 const routes: Record<string, RouteHandler> = {
-  'GET /api/preguntas': manejarPeticionPreguntas,
   'POST /api/login': manejarPeticionLogin,
   'POST /api/refresh': manejarRefrescarSesion,
   'POST /api/logout': manejarCerrarSesion,
@@ -112,6 +110,11 @@ const server = http.createServer(async (nodeReq, nodeRes) => {
         }
       }
     }
+    // En desarrollo la IP se toma del socket para que el cliente no pueda falsearla.
+    headers.delete('x-nf-client-connection-ip');
+    headers.delete('cf-connecting-ip');
+    headers.delete('x-real-ip');
+    headers.set('x-forwarded-for', nodeReq.socket.remoteAddress || 'desconocida');
 
     let body: Uint8Array | undefined;
     if (method !== 'GET' && method !== 'HEAD') {

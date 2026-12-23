@@ -4,6 +4,7 @@ import {
   revocarSesionMejorEsfuerzo,
 } from '../Services/authService.ts';
 import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
+import { consumirLimite, obtenerIpCliente } from '../Services/rateLimiter.ts';
 import {
   construirCookieBorrado,
   construirCookieRefresh,
@@ -15,6 +16,9 @@ import {
   responderError,
   ValidacionPeticion,
 } from './helpers.ts';
+
+const LOGIN_RATE_LIMIT_MAX = 15;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 60_000;
 
 function tieneConfigAuth(config: { supabaseUrl: string; anonKey: string }): boolean {
   return Boolean(config.supabaseUrl && config.anonKey);
@@ -38,6 +42,25 @@ export async function manejarPeticionLogin(req: Request): Promise<Response> {
       405,
       'METHOD_NOT_ALLOWED',
       'No pudimos procesar la solicitud. Recarga la página e intenta nuevamente.',
+      headers,
+    );
+  }
+
+  const rateLimit = consumirLimite(
+    `login:${obtenerIpCliente(req)}`,
+    LOGIN_RATE_LIMIT_MAX,
+    LOGIN_RATE_LIMIT_WINDOW_MS,
+  );
+  headers.set('RateLimit-Limit', String(rateLimit.limite));
+  headers.set('RateLimit-Remaining', String(rateLimit.restante));
+  headers.set('RateLimit-Reset', String(rateLimit.reinicioEnSegundos));
+
+  if (!rateLimit.permitido) {
+    headers.set('Retry-After', String(rateLimit.reinicioEnSegundos));
+    return responderError(
+      429,
+      'RATE_LIMITED',
+      'Demasiados intentos de inicio de sesión. Espera un momento antes de intentarlo nuevamente.',
       headers,
     );
   }
