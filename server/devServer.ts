@@ -3,6 +3,7 @@ import {
   manejarCerrarSesion,
   manejarPeticionLogin,
   manejarRefrescarSesion,
+  manejarRegistro,
 } from './Handlers/authHandler.ts';
 import { manejarActualizarPerfil, manejarObtenerPerfil } from './Handlers/profileHandler.ts';
 import {
@@ -28,6 +29,7 @@ type ParamRouteHandler = (req: Request, param: string) => Promise<Response>;
 
 const routes: Record<string, RouteHandler> = {
   'POST /api/login': manejarPeticionLogin,
+  'POST /api/register': manejarRegistro,
   'POST /api/refresh': manejarRefrescarSesion,
   'POST /api/logout': manejarCerrarSesion,
   'GET /api/profile': manejarObtenerPerfil,

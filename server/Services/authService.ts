@@ -20,7 +20,9 @@ export interface AuthError {
     | 'EMAIL_NOT_CONFIRMED'
     | 'INTERNAL_ERROR'
     | 'AUTH_SERVICE_UNAVAILABLE'
-    | 'USUARIO_EXISTENTE';
+    | 'USUARIO_EXISTENTE'
+    | 'INVALID_INVITATION'
+    | 'WEAK_PASSWORD';
   message: string;
 }
 
@@ -41,11 +43,24 @@ export interface patloadLogin {
   password: string;
 }
 
-interface patloadRegistro {
+export interface RegistroPayload {
   email: string;
   password: string;
   name: string;
-  last_name: string;
+  last_names: string;
+  invite_code: string;
+}
+
+export interface RegistroResponse {
+  ok: boolean;
+  requiresEmailConfirmation: boolean;
+  user?: AuthUser;
+  session?: {
+    access_token: string;
+    expires_in: number;
+    refresh_token?: string;
+  };
+  error?: AuthError;
 }
 
 export type RefrescarSesionResult =
@@ -68,15 +83,34 @@ function esConfigValida(config: SupabaseProxyConfig): boolean {
   return Boolean(config.supabaseUrl?.trim() && config.anonKey?.trim());
 }
 
-function mapearErrorAuth(error: { code?: string | null; message?: string | null }): AuthError {
+function mapearErrorAuth(
+  error: { code?: string | null; message?: string | null; status?: number | null },
+  esRegistro = false,
+): AuthError {
   const rawCode = asCleanString(error.code).toLowerCase();
   const rawMessage = asCleanString(error.message).toLowerCase();
+  const rawStatus = typeof error.status === 'number' ? error.status : null;
 
   // Los detalles técnicos solo quedan en los logs del servidor.
   console.error('Error de autenticación en Supabase:', {
     code: error.code,
+    status: rawStatus,
     message: error.message,
   });
+
+  if (
+    esRegistro &&
+    (rawCode === 'unexpected_failure' ||
+      rawStatus === 500 ||
+      rawMessage.includes('database error saving new user') ||
+      rawMessage.includes('código de invitación') ||
+      rawMessage.includes('codigo de invitacion'))
+  ) {
+    return {
+      code: 'INVALID_INVITATION',
+      message: 'Código de invitación inválido o expirado',
+    };
+  }
 
   if (rawCode === 'email_not_confirmed' || rawMessage.includes('email not confirmed')) {
     return {
@@ -98,6 +132,21 @@ function mapearErrorAuth(error: { code?: string | null; message?: string | null 
   }
 
   if (
+    rawCode === 'weak_password' ||
+    (rawMessage.includes('password') &&
+      (rawMessage.includes('weak') ||
+        rawMessage.includes('short') ||
+        rawMessage.includes('least') ||
+        rawMessage.includes('policy') ||
+        rawMessage.includes('requirement')))
+  ) {
+    return {
+      code: 'WEAK_PASSWORD',
+      message: 'La contraseña no cumple con los requisitos mínimos de seguridad (al menos 8 caracteres).',
+    };
+  }
+
+  if (
     rawCode === 'invalid_credentials' ||
     rawCode === 'invalid_grant' ||
     rawCode === 'user_not_found' ||
@@ -115,6 +164,18 @@ function mapearErrorAuth(error: { code?: string | null; message?: string | null 
   return {
     code: 'AUTH_SERVICE_UNAVAILABLE',
     message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+  };
+}
+
+function normalizarUsuario(user: any): AuthUser {
+  return {
+    id: asCleanString(user.id),
+    email: asCleanString(user.email),
+    name: asCleanString(user.user_metadata?.name),
+    last_names: asCleanString(user.user_metadata?.last_names || user.user_metadata?.last_name),
+    email_verified: Boolean(user.email_confirmed_at || user.email_verified),
+    provider: asCleanString(user.app_metadata?.provider),
+    is_anonymous: Boolean(user.is_anonymous),
   };
 }
 
@@ -182,15 +243,7 @@ function normlalizarRespuesta(data: any): AutenticacionResponse {
       expires_in: typeof session?.expires_in === 'number' ? session.expires_in : 0,
       refresh_token: refreshToken || undefined,
     },
-    user: {
-      id: asCleanString(user.id),
-      email: asCleanString(user.email),
-      name: asCleanString(user.user_metadata?.name),
-      last_names: asCleanString(user.user_metadata?.last_names || user.user_metadata?.last_name),
-      email_verified: Boolean(user.email_confirmed_at || user.email_verified),
-      provider: asCleanString(user.app_metadata?.provider),
-      is_anonymous: Boolean(user.is_anonymous),
-    },
+    user: normalizarUsuario(user),
   };
 }
 
@@ -239,13 +292,13 @@ export async function loginUsuario(
 
 export async function registrarUsuario(
   config: SupabaseProxyConfig,
-  payload: patloadRegistro,
-): Promise<AutenticacionResponse> {
+  payload: RegistroPayload,
+): Promise<RegistroResponse> {
   if (!esConfigValida(config)) {
     console.error('Configuración de auth incompleta: faltan API_BASE_URL o SUPABASE_ANON_KEY.');
     return {
       ok: false,
-      autenticado: false,
+      requiresEmailConfirmation: false,
       error: {
         code: 'CONFIG_INCOMPLETE',
         message: MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
@@ -256,13 +309,15 @@ export async function registrarUsuario(
   try {
     const supabase = createAnonClient(config);
 
+    // No registrar contraseña ni código de invitación en logs.
     const { data, error } = await supabase.auth.signUp({
       email: payload.email.trim(),
       password: payload.password,
       options: {
         data: {
-          name: payload.name,
-          last_names: payload.last_name,
+          name: payload.name.trim(),
+          last_names: payload.last_names.trim(),
+          invite_code: payload.invite_code.trim(),
         },
       },
     });
@@ -270,17 +325,60 @@ export async function registrarUsuario(
     if (error) {
       return {
         ok: false,
-        autenticado: false,
-        error: mapearErrorAuth(error),
+        requiresEmailConfirmation: false,
+        error: mapearErrorAuth(error, true),
       };
     }
 
-    return normlalizarRespuesta(data);
+    const user = data?.user;
+    const session = data?.session;
+
+    if (!user || typeof user.id !== 'string') {
+      return {
+        ok: false,
+        requiresEmailConfirmation: false,
+        error: errorServicioAutenticacion(),
+      };
+    }
+
+    // Supabase devuelve identities vacío cuando el correo ya existe con confirmación activa.
+    if (Array.isArray(user.identities) && user.identities.length === 0) {
+      return {
+        ok: false,
+        requiresEmailConfirmation: false,
+        error: {
+          code: 'USUARIO_EXISTENTE',
+          message: 'Este correo ya está registrado.',
+        },
+      };
+    }
+
+    const accessToken = asCleanString(session?.access_token);
+    const refreshToken = asCleanString(session?.refresh_token);
+
+    if (!accessToken) {
+      return {
+        ok: true,
+        requiresEmailConfirmation: true,
+        user: normalizarUsuario(user),
+      };
+    }
+
+    return {
+      ok: true,
+      requiresEmailConfirmation: false,
+      user: normalizarUsuario(user),
+      session: {
+        access_token: accessToken,
+        expires_in: typeof session?.expires_in === 'number' ? session.expires_in : 0,
+        refresh_token: refreshToken || undefined,
+      },
+    };
   } catch (error) {
     console.error('Error inesperado en registrarUsuario:', error);
     return {
       ok: false,
-      autenticado: false,
+      requiresEmailConfirmation: false,
       error: errorServicioAutenticacion(),
     };
   }

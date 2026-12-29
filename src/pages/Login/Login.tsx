@@ -1,21 +1,29 @@
 import React, { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import { getHomePathForRole, useAuth } from '../../context/AuthContext';
 import { getUserFacingError } from '../../utils/userFacingError';
 import styles from './Login.module.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+interface LoginLocationState {
+  registrationSuccess?: boolean;
+  registeredEmail?: string;
+}
+
 export const Login: React.FC = () => {
   const { isAuthenticated, role, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const locationState = (location.state as LoginLocationState | null) ?? null;
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(locationState?.registeredEmail ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [registrationSuccess] = useState(Boolean(locationState?.registrationSuccess));
 
   if (isAuthenticated && role) {
     return <Navigate to={getHomePathForRole(role)} replace />;
@@ -68,6 +76,13 @@ export const Login: React.FC = () => {
             Ingresa con tu cuenta para consultar, enviar o responder preguntas en ICUP.
           </p>
         </div>
+
+        {registrationSuccess && !errorMessage && (
+          <div className={styles.successAlert} role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>Tu cuenta fue creada correctamente. Ya puedes iniciar sesión.</span>
+          </div>
+        )}
 
         {errorMessage && (
           <div className={styles.errorAlert} role="alert">
@@ -143,6 +158,12 @@ export const Login: React.FC = () => {
             )}
           </button>
         </form>
+
+        <div className={styles.footer}>
+          <Link to="/register" className={styles.backLink}>
+            ¿Tienes un código de invitación? Crear cuenta
+          </Link>
+        </div>
       </section>
     </main>
   );

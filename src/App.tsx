@@ -9,6 +9,7 @@ import { MentorQuestions } from './pages/MentorQuestions';
 import { MyQuestions } from './pages/MyQuestions';
 import { NotFound } from './pages/NotFound';
 import { Profile } from './pages/Profile';
+import { Register } from './pages/Register';
 
 export const App: React.FC = () => {
   return (
@@ -18,6 +19,7 @@ export const App: React.FC = () => {
         <Routes>
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
           <Route
             path="/mis-preguntas"

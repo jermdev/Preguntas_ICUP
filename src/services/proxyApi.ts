@@ -13,6 +13,8 @@ import {
   type ProxyQuestion,
   type QuestionsFilterParams,
   type RefreshResponse,
+  type RegisterPayload,
+  type RegisterResponse,
   type SetUserRoleResult,
   type UpdatedUserProfile,
   type UpdateProfilePayload,
@@ -161,7 +163,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
 }
 
-const AUTH_EXEMPT_PATHS = new Set(['/api/login', '/api/refresh', '/api/logout']);
+const AUTH_EXEMPT_PATHS = new Set(['/api/login', '/api/register', '/api/refresh', '/api/logout']);
 
 function isAuthExemptPath(path: string): boolean {
   const pathname = path.split('?')[0];
@@ -340,6 +342,17 @@ export const proxyApi = {
   login(payload: LoginPayload): Promise<LoginResponse> {
     return requestJson<LoginResponse>(
       '/api/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      false,
+    );
+  },
+
+  register(payload: RegisterPayload): Promise<RegisterResponse> {
+    return requestJson<RegisterResponse>(
+      '/api/register',
       {
         method: 'POST',
         body: JSON.stringify(payload),

@@ -6,6 +6,20 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  name: string;
+  last_names: string;
+  invite_code: string;
+}
+
+export interface RegisterResponse {
+  ok: boolean;
+  requiresEmailConfirmation: boolean;
+  user?: AuthUser;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
