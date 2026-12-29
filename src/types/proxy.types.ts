@@ -156,6 +156,32 @@ export interface CreateStaffResult {
   ok: true;
 }
 
+export interface InvitationItem {
+  invitation_id: number;
+  max_uses: number;
+  uses_count: number;
+  expires_at: string;
+  created_by: number | null;
+  is_active: boolean;
+}
+
+export interface CreateInvitationPayload {
+  max_uses: number;
+  expires_at: string;
+}
+
+export interface CreatedInvitation {
+  invitation_id: number;
+  code: string;
+  max_uses: number;
+  expires_at: string;
+}
+
+export interface RevokeInvitationResult {
+  revoked: true;
+  invitation_id: number;
+}
+
 export class ProxyApiError extends Error {
   public readonly status: number;
   public readonly code: string;

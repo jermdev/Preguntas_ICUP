@@ -23,10 +23,13 @@ const ERROR_MESSAGE_STATUS_MAP: Readonly<Record<string, number>> = {
   'La frecuencia no existe': 404,
   'La pregunta padre no existe': 404,
   'Perfil no encontrado': 404,
+  'La invitación no existe': 404,
   'La pregunta no puede estar vacía': 422,
   'La respuesta no puede estar vacía': 422,
   'El nombre no puede estar vacío': 422,
   'El rol especificado no es válido': 422,
+  'max_uses debe ser mayor que 0': 422,
+  'La fecha de expiración debe ser futura': 422,
   'No puedes quitar el rol al último administrador': 409,
 };
 

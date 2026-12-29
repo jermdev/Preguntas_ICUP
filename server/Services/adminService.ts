@@ -4,6 +4,7 @@ import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
   createProxyClient,
+  extractFirstRow,
   mapSupabaseError,
   validateProxyConfig,
 } from './proxyClient.ts';
@@ -27,6 +28,32 @@ export interface CreateStaffPayload {
 
 export interface CreateStaffResult {
   ok: true;
+}
+
+export interface InvitationItem {
+  invitation_id: number;
+  max_uses: number;
+  uses_count: number;
+  expires_at: string;
+  created_by: number | null;
+  is_active: boolean;
+}
+
+export interface CreateInvitationPayload {
+  max_uses: number;
+  expires_at: string;
+}
+
+export interface CreatedInvitation {
+  invitation_id: number;
+  code: string;
+  max_uses: number;
+  expires_at: string;
+}
+
+export interface RevokeInvitationResult {
+  revoked: true;
+  invitation_id: number;
 }
 
 export async function cambiarRolUsuario(
@@ -178,5 +205,156 @@ export async function invitarStaff(
     return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+export async function crearInvitacion(
+  config: SupabaseProxyConfig,
+  accessToken: string,
+  payload: CreateInvitationPayload,
+): Promise<ProxyResult<CreatedInvitation>> {
+  const configError = validateProxyConfig(config);
+  if (configError) {
+    return { ok: false, status: configError.status, error: configError };
+  }
+
+  if (!Number.isInteger(payload.max_uses) || payload.max_uses <= 0) {
+    return createErrorResult(
+      422,
+      'VALIDATION_ERROR',
+      'El límite de usos debe ser un número entero mayor que 0.',
+    );
+  }
+
+  const parsedDate = new Date(payload.expires_at);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return createErrorResult(
+      422,
+      'VALIDATION_ERROR',
+      'Ingresa una fecha de expiración válida.',
+    );
+  }
+  if (parsedDate.getTime() <= Date.now()) {
+    return createErrorResult(
+      422,
+      'VALIDATION_ERROR',
+      'La fecha de expiración debe ser futura.',
+    );
+  }
+
+  try {
+    const supabase = createProxyClient(config, accessToken);
+    const { data, error, status } = await supabase.rpc('admin_create_invitation_code', {
+      p_max_uses: payload.max_uses,
+      p_expires_at: parsedDate.toISOString(),
+    });
+
+    if (error) {
+      return mapSupabaseError(error, status);
+    }
+
+    const row = extractFirstRow<CreatedInvitation>(data);
+    if (!row || typeof row.code !== 'string') {
+      console.error('Respuesta inesperada al crear invitación en Supabase.');
+      return createErrorResult(
+        500,
+        'EMPTY_RESPONSE',
+        MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION,
+      );
+    }
+
+    return {
+      ok: true,
+      status: 201,
+      data: {
+        invitation_id: Number(row.invitation_id),
+        code: row.code,
+        max_uses: Number(row.max_uses),
+        expires_at: String(row.expires_at),
+      },
+    };
+  } catch (error) {
+    console.error('Error interno en crearInvitacion:', error);
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
+  }
+}
+
+export async function listarInvitaciones(
+  config: SupabaseProxyConfig,
+  accessToken: string,
+): Promise<ProxyResult<InvitationItem[]>> {
+  const configError = validateProxyConfig(config);
+  if (configError) {
+    return { ok: false, status: configError.status, error: configError };
+  }
+
+  try {
+    const supabase = createProxyClient(config, accessToken);
+    const { data, error, status } = await supabase.rpc('admin_list_invitation_codes');
+
+    if (error) {
+      return mapSupabaseError(error, status);
+    }
+
+    const rows = Array.isArray(data) ? data : [];
+    const items: InvitationItem[] = rows.map((row) => ({
+      invitation_id: Number(row.invitation_id),
+      max_uses: Number(row.max_uses),
+      uses_count: Number(row.uses_count),
+      expires_at: String(row.expires_at),
+      created_by: row.created_by === null || row.created_by === undefined ? null : Number(row.created_by),
+      is_active: Boolean(row.is_active),
+    }));
+
+    return {
+      ok: true,
+      status: 200,
+      data: items,
+    };
+  } catch (error) {
+    console.error('Error interno en listarInvitaciones:', error);
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
+  }
+}
+
+export async function revocarInvitacion(
+  config: SupabaseProxyConfig,
+  accessToken: string,
+  invitationId: number,
+): Promise<ProxyResult<RevokeInvitationResult>> {
+  const configError = validateProxyConfig(config);
+  if (configError) {
+    return { ok: false, status: configError.status, error: configError };
+  }
+
+  if (!Number.isInteger(invitationId) || invitationId <= 0) {
+    return createErrorResult(
+      400,
+      'VALIDATION_ERROR',
+      'Ingresa un ID de invitación válido (número entero positivo).',
+    );
+  }
+
+  try {
+    const supabase = createProxyClient(config, accessToken);
+    const { error, status } = await supabase.rpc('admin_revoke_invitation_code', {
+      p_invitation_id: invitationId,
+    });
+
+    if (error) {
+      return mapSupabaseError(error, status);
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      data: {
+        revoked: true,
+        invitation_id: invitationId,
+      },
+    };
+  } catch (error) {
+    console.error('Error interno en revocarInvitacion:', error);
+    return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
   }
 }

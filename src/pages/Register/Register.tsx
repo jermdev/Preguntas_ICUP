@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
@@ -22,8 +22,10 @@ const MIN_PASSWORD_LENGTH = 8;
 export const Register: React.FC = () => {
   const { isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const inviteFromUrl = searchParams.get('invite') ?? '';
 
-  const [inviteCode, setInviteCode] = useState('');
+  const [inviteCode, setInviteCode] = useState(inviteFromUrl.trim());
   const [name, setName] = useState('');
   const [lastNames, setLastNames] = useState('');
   const [email, setEmail] = useState('');

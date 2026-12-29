@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   HelpCircle,
+  Link2,
   LogIn,
   LogOut,
   MessageSquare,
@@ -68,10 +69,16 @@ export const Header: React.FC = () => {
             )}
 
             {isAdmin && (
-              <NavLink to="/admin/usuarios" className={navLinkClass}>
-                <ShieldCheck size={15} aria-hidden="true" />
-                <span>Roles y Staff</span>
-              </NavLink>
+              <>
+                <NavLink to="/admin/usuarios" className={navLinkClass}>
+                  <ShieldCheck size={15} aria-hidden="true" />
+                  <span>Roles y Staff</span>
+                </NavLink>
+                <NavLink to="/admin/invitaciones" className={navLinkClass}>
+                  <Link2 size={15} aria-hidden="true" />
+                  <span>Invitaciones</span>
+                </NavLink>
+              </>
             )}
 
             <NavLink to="/perfil" className={navLinkClass}>

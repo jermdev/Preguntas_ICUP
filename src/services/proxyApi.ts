@@ -3,11 +3,14 @@ import {
   type AnswerItem,
   type AnswerMutationResult,
   type CatalogItem,
+  type CreatedInvitation,
   type CreatedQuestion,
+  type CreateInvitationPayload,
   type CreateQuestionPayload,
   type CreateStaffPayload,
   type CreateStaffResult,
   type DeleteAnswerResult,
+  type InvitationItem,
   type LoginPayload,
   type LoginResponse,
   type ProxyQuestion,
@@ -15,6 +18,7 @@ import {
   type RefreshResponse,
   type RegisterPayload,
   type RegisterResponse,
+  type RevokeInvitationResult,
   type SetUserRoleResult,
   type UpdatedUserProfile,
   type UpdateProfilePayload,
@@ -459,6 +463,25 @@ export const proxyApi = {
     return requestJson<CreateStaffResult>('/api/admin/staff', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  createInvitation(payload: CreateInvitationPayload): Promise<CreatedInvitation> {
+    return requestJson<CreatedInvitation>('/api/admin/invitations', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getInvitations(): Promise<InvitationItem[]> {
+    return requestJson<InvitationItem[]>('/api/admin/invitations', {
+      method: 'GET',
+    });
+  },
+
+  revokeInvitation(invitationId: number): Promise<RevokeInvitationResult> {
+    return requestJson<RevokeInvitationResult>(`/api/admin/invitations/${invitationId}`, {
+      method: 'DELETE',
     });
   },
 };

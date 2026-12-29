@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/Header';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { AdminInvitations } from './pages/AdminInvitations';
 import { AdminUsers } from './pages/AdminUsers';
 import { Login } from './pages/Login';
 import { MentorQuestions } from './pages/MentorQuestions';
@@ -53,6 +54,15 @@ export const App: React.FC = () => {
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminUsers />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/invitaciones"
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <AdminInvitations />
               </ProtectedRoute>
             }
           />

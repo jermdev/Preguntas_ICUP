@@ -18,7 +18,13 @@ import {
   manejarListarRespuestas,
 } from './Handlers/answersHandler.ts';
 import { manejarListarCategorias, manejarListarFrecuencias } from './Handlers/catalogsHandler.ts';
-import { manejarCambiarRolUsuario, manejarInvitarStaff } from './Handlers/adminHandler.ts';
+import {
+  manejarCambiarRolUsuario,
+  manejarCrearInvitacion,
+  manejarInvitarStaff,
+  manejarListarInvitaciones,
+  manejarRevocarInvitacion,
+} from './Handlers/adminHandler.ts';
 import { ValidacionPeticion } from './Handlers/helpers.ts';
 import { MENSAJES_ERROR_USUARIO } from '../shared/mensajesError.ts';
 
@@ -40,6 +46,8 @@ const routes: Record<string, RouteHandler> = {
   'GET /api/categories': manejarListarCategorias,
   'GET /api/frequencies': manejarListarFrecuencias,
   'POST /api/admin/staff': manejarInvitarStaff,
+  'GET /api/admin/invitations': manejarListarInvitaciones,
+  'POST /api/admin/invitations': manejarCrearInvitacion,
 };
 
 interface ParamRoute {
@@ -73,6 +81,11 @@ const paramRoutes: readonly ParamRoute[] = [
     method: 'PUT',
     pattern: /^\/api\/users\/([^/]+)\/role$/,
     handler: manejarCambiarRolUsuario,
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/api\/admin\/invitations\/([^/]+)$/,
+    handler: manejarRevocarInvitacion,
   },
 ];
 
@@ -205,4 +218,5 @@ server.listen(PORT, () => {
   console.log('  PATCH /api/answers/:id');
   console.log('  DELETE /api/answers/:id');
   console.log('  PUT /api/users/:id/role');
+  console.log('  DELETE /api/admin/invitations/:id');
 });
