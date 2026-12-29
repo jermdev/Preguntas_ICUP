@@ -328,6 +328,9 @@ function buildQuestionQueryString(filters: QuestionsFilterParams = {}): string {
   if (typeof filters.categoryId === 'number' && Number.isInteger(filters.categoryId) && filters.categoryId > 0) {
     params.set('categoryId', String(filters.categoryId));
   }
+  if (typeof filters.frequencyId === 'number' && Number.isInteger(filters.frequencyId) && filters.frequencyId > 0) {
+    params.set('frequencyId', String(filters.frequencyId));
+  }
   const qs = params.toString();
   return qs ? `?${qs}` : '';
 }

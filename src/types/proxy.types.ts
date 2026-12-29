@@ -82,6 +82,7 @@ export interface ProxyQuestion {
 export interface QuestionsFilterParams {
   status?: string | null;
   categoryId?: number | null;
+  frequencyId?: number | null;
 }
 
 export interface CreateQuestionPayload {

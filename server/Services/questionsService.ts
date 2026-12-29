@@ -41,6 +41,66 @@ export interface MyQuestionItem {
 export interface GetQuestionsFilters {
   status?: string | null;
   categoryId?: number | null;
+  frequencyId?: number | null;
+}
+
+function esPreguntaRespondida(item: { status?: string; answers_count?: number }): boolean {
+  const status = typeof item.status === 'string' ? item.status.trim().toLowerCase() : '';
+  return status === 'answered' || Number(item.answers_count) > 0;
+}
+
+function filtrarPreguntas<
+  T extends {
+    status: string;
+    category_id: number | string;
+    frequency_id: number | string;
+    answers_count: number;
+  },
+>(items: T[], filters: GetQuestionsFilters): T[] {
+  const normalizedStatus =
+    typeof filters.status === 'string' ? filters.status.trim().toLowerCase() : '';
+  const hasCategoryFilter =
+    typeof filters.categoryId === 'number' &&
+    Number.isInteger(filters.categoryId) &&
+    filters.categoryId > 0;
+  const hasFrequencyFilter =
+    typeof filters.frequencyId === 'number' &&
+    Number.isInteger(filters.frequencyId) &&
+    filters.frequencyId > 0;
+
+  if (!normalizedStatus && !hasCategoryFilter && !hasFrequencyFilter) {
+    return items;
+  }
+
+  return items.filter((item) => {
+    if (normalizedStatus) {
+      if (normalizedStatus === 'answered' && !esPreguntaRespondida(item)) {
+        return false;
+      }
+      if (normalizedStatus === 'pending' && esPreguntaRespondida(item)) {
+        return false;
+      }
+      if (
+        normalizedStatus !== 'answered' &&
+        normalizedStatus !== 'pending' &&
+        (typeof item.status === 'string' ? item.status.trim().toLowerCase() : '') !==
+          normalizedStatus
+      ) {
+        return false;
+      }
+    }
+    console.log(item.status);
+    
+    if (hasCategoryFilter && Number(item.category_id) !== filters.categoryId) {
+      return false;
+    }
+
+    if (hasFrequencyFilter && Number(item.frequency_id) !== filters.frequencyId) {
+      return false;
+    }
+
+    return true;
+  });
 }
 
 export interface CreateQuestionPayload {
@@ -89,7 +149,8 @@ export async function listarPreguntasRpc(
       return mapSupabaseError(error, status);
     }
 
-    return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as QuestionItem[] };
+    const rows = (Array.isArray(data) ? data : []) as QuestionItem[];
+    return { ok: true, status: 200, data: filtrarPreguntas(rows, filters) };
   } catch (error) {
     console.error('Error interno en listarPreguntasRpc:', error);
     return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);
@@ -123,7 +184,8 @@ export async function listarMisPreguntasRpc(
       return mapSupabaseError(error, status);
     }
 
-    return { ok: true, status: 200, data: (Array.isArray(data) ? data : []) as MyQuestionItem[] };
+    const rows = (Array.isArray(data) ? data : []) as MyQuestionItem[];
+    return { ok: true, status: 200, data: filtrarPreguntas(rows, filters) };
   } catch (error) {
     console.error('Error interno en listarMisPreguntasRpc:', error);
     return createErrorResult(500, 'INTERNAL_ERROR', MENSAJES_ERROR_USUARIO.PROBLEMA_APLICACION);

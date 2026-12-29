@@ -22,7 +22,7 @@ function parsearEnteroOpcional(raw: string | null): { ok: true; value: number | 
 }
 
 /**
- * GET /api/questions?status=&categoryId= -> RPC get_questions
+ * GET /api/questions?status=&categoryId=&frequencyId= -> RPC get_questions
  */
 export async function manejarListarPreguntas(req: Request): Promise<Response> {
   const validacion = validarPeticionAutenticada(req, ['GET']);
@@ -34,21 +34,27 @@ export async function manejarListarPreguntas(req: Request): Promise<Response> {
   const { searchParams } = new URL(req.url);
   const statusParam = searchParams.get('status');
   const categoryIdParsed = parsearEnteroOpcional(searchParams.get('categoryId'));
+  const frequencyIdParsed = parsearEnteroOpcional(searchParams.get('frequencyId'));
 
   if (!categoryIdParsed.ok) {
     return responderError(400, 'VALIDATION_ERROR', 'El filtro de categoría no es válido.', headers);
   }
 
+  if (!frequencyIdParsed.ok) {
+    return responderError(400, 'VALIDATION_ERROR', 'El filtro de frecuencia no es válido.', headers);
+  }
+
   const resultado = await listarPreguntasRpc(config, accessToken, {
     status: statusParam,
     categoryId: categoryIdParsed.value,
+    frequencyId: frequencyIdParsed.value,
   });
 
   return responderResultadoProxy(resultado, headers);
 }
 
 /**
- * GET /api/questions/mine?status=&categoryId= -> RPC get_my_questions
+ * GET /api/questions/mine?status=&categoryId=&frequencyId= -> RPC get_my_questions
  */
 export async function manejarListarMisPreguntas(req: Request): Promise<Response> {
   const validacion = validarPeticionAutenticada(req, ['GET']);
@@ -60,14 +66,20 @@ export async function manejarListarMisPreguntas(req: Request): Promise<Response>
   const { searchParams } = new URL(req.url);
   const statusParam = searchParams.get('status');
   const categoryIdParsed = parsearEnteroOpcional(searchParams.get('categoryId'));
+  const frequencyIdParsed = parsearEnteroOpcional(searchParams.get('frequencyId'));
 
   if (!categoryIdParsed.ok) {
     return responderError(400, 'VALIDATION_ERROR', 'El filtro de categoría no es válido.', headers);
   }
 
+  if (!frequencyIdParsed.ok) {
+    return responderError(400, 'VALIDATION_ERROR', 'El filtro de frecuencia no es válido.', headers);
+  }
+
   const resultado = await listarMisPreguntasRpc(config, accessToken, {
     status: statusParam,
     categoryId: categoryIdParsed.value,
+    frequencyId: frequencyIdParsed.value,
   });
 
   return responderResultadoProxy(resultado, headers);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, MessageSquare, RefreshCw, Search } from 'lucide-react';
 import { LoadingSpinner } from '../../components/LoadingState';
 import { ProxyQuestionCard } from '../../components/ProxyQuestionCard';
@@ -11,27 +11,35 @@ import styles from '../../styles/QuestionsBoard.module.css';
 export const MentorQuestions: React.FC = () => {
   const [questions, setQuestions] = useState<ProxyQuestion[]>([]);
   const [categories, setCategories] = useState<CatalogItem[]>([]);
+  const [frequencies, setFrequencies] = useState<CatalogItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [frequencyFilter, setFrequencyFilter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
   const [selectedQuestion, setSelectedQuestion] = useState<ProxyQuestion | null>(null);
+  const latestRequestIdRef = useRef(0);
 
-  const loadCategories = useCallback(async (): Promise<void> => {
+  const loadCatalogs = useCallback(async (): Promise<void> => {
     try {
-      const cats = await proxyApi.getCategories();
+      const [cats, freqs] = await Promise.all([
+        proxyApi.getCategories(),
+        proxyApi.getFrequencies(),
+      ]);
       setCategories(cats);
+      setFrequencies(freqs);
     } catch {
-      // Non-fatal; list still works without category filter
+      // Non-fatal; list still works without category or frequency filters
     }
   }, []);
 
   const loadQuestions = useCallback(
     async (asRefresh = false): Promise<void> => {
+      const requestId = ++latestRequestIdRef.current;
       if (asRefresh) {
         setIsRefreshing(true);
       } else {
@@ -41,26 +49,37 @@ export const MentorQuestions: React.FC = () => {
 
       try {
         const parsedCategoryId = categoryFilter ? Number(categoryFilter) : null;
+        const parsedFrequencyId = frequencyFilter ? Number(frequencyFilter) : null;
         const data = await proxyApi.getQuestions({
           status: statusFilter || null,
           categoryId: parsedCategoryId && parsedCategoryId > 0 ? parsedCategoryId : null,
+          frequencyId: parsedFrequencyId && parsedFrequencyId > 0 ? parsedFrequencyId : null,
         });
-        setQuestions(data);
+        if (requestId === latestRequestIdRef.current) {
+          setQuestions(data);
+        }
       } catch (err) {
-        setErrorMessage(
-          getUserFacingError(err, 'No pudimos cargar las preguntas. Intenta nuevamente en unos momentos.'),
-        );
+        if (requestId === latestRequestIdRef.current) {
+          setErrorMessage(
+            getUserFacingError(
+              err,
+              'No pudimos cargar las preguntas. Intenta nuevamente en unos momentos.',
+            ),
+          );
+        }
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
-    [statusFilter, categoryFilter],
+    [statusFilter, categoryFilter, frequencyFilter],
   );
 
   useEffect(() => {
-    void loadCategories();
-  }, [loadCategories]);
+    void loadCatalogs();
+  }, [loadCatalogs]);
 
   useEffect(() => {
     void loadQuestions(false);
@@ -68,15 +87,42 @@ export const MentorQuestions: React.FC = () => {
 
   const filteredQuestions = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    if (!query) return questions;
-    return questions.filter(
-      (q) =>
-        q.question.toLowerCase().includes(query) ||
-        q.category_name.toLowerCase().includes(query) ||
-        q.frequency_name.toLowerCase().includes(query) ||
-        (q.author_display_name ?? '').toLowerCase().includes(query),
-    );
-  }, [questions, searchTerm]);
+    const parsedCategoryId = categoryFilter ? Number(categoryFilter) : null;
+    const parsedFrequencyId = frequencyFilter ? Number(frequencyFilter) : null;
+    const normalizedStatus = statusFilter.trim().toLowerCase();
+
+    return questions.filter((q) => {
+      if (parsedCategoryId && Number(q.category_id) !== parsedCategoryId) {
+        return false;
+      }
+
+      if (parsedFrequencyId && Number(q.frequency_id) !== parsedFrequencyId) {
+        return false;
+      }
+
+      if (normalizedStatus) {
+        const isAnswered =
+          q.status?.toLowerCase() === 'answered' || Number(q.answers_count) > 0;
+        if (normalizedStatus === 'answered' && !isAnswered) {
+          return false;
+        }
+        if (normalizedStatus === 'pending' && isAnswered) {
+          return false;
+        }
+      }
+
+      if (query) {
+        return (
+          q.question.toLowerCase().includes(query) ||
+          q.category_name.toLowerCase().includes(query) ||
+          q.frequency_name.toLowerCase().includes(query) ||
+          (q.author_display_name ?? '').toLowerCase().includes(query)
+        );
+      }
+
+      return true;
+    });
+  }, [questions, searchTerm, categoryFilter, frequencyFilter, statusFilter]);
 
   const answeredCount = useMemo(
     () =>
@@ -186,6 +232,20 @@ export const MentorQuestions: React.FC = () => {
         </select>
 
         <select
+          value={frequencyFilter}
+          onChange={(e) => setFrequencyFilter(e.target.value)}
+          className={styles.filterSelect}
+          aria-label="Filtrar por frecuencia"
+        >
+          <option value="">Todas las frecuencias</option>
+          {frequencies.map((freq) => (
+            <option key={freq.id} value={freq.id}>
+              {freq.name}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className={styles.filterSelect}
@@ -214,7 +274,7 @@ export const MentorQuestions: React.FC = () => {
           <MessageSquare size={32} className={styles.emptyIcon} aria-hidden="true" />
           <h2 className={styles.emptyTitle}>No se encontraron preguntas</h2>
           <p className={styles.emptyText}>
-            Ajusta los filtros de búsqueda, categoría o estado para ver más resultados.
+            Ajusta los filtros de búsqueda, categoría, frecuencia o estado para ver más resultados.
           </p>
         </div>
       ) : (

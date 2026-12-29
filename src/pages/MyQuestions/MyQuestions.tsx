@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -28,10 +28,12 @@ export const MyQuestions: React.FC = () => {
 
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const [frequencyFilter, setFrequencyFilter] = useState<string>('');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [selectedQuestion, setSelectedQuestion] = useState<ProxyQuestion | null>(null);
+  const latestRequestIdRef = useRef(0);
 
   const loadCatalogs = useCallback(async (): Promise<void> => {
     setCatalogErrorMessage(null);
@@ -54,6 +56,7 @@ export const MyQuestions: React.FC = () => {
 
   const loadQuestions = useCallback(
     async (asRefresh = false): Promise<void> => {
+      const requestId = ++latestRequestIdRef.current;
       if (asRefresh) {
         setIsRefreshing(true);
       } else {
@@ -63,21 +66,32 @@ export const MyQuestions: React.FC = () => {
 
       try {
         const parsedCategoryId = categoryFilter ? Number(categoryFilter) : null;
+        const parsedFrequencyId = frequencyFilter ? Number(frequencyFilter) : null;
         const data = await proxyApi.getMyQuestions({
           status: statusFilter || null,
           categoryId: parsedCategoryId && parsedCategoryId > 0 ? parsedCategoryId : null,
+          frequencyId: parsedFrequencyId && parsedFrequencyId > 0 ? parsedFrequencyId : null,
         });
-        setQuestions(data);
+        if (requestId === latestRequestIdRef.current) {
+          setQuestions(data);
+        }
       } catch (err) {
-        setErrorMessage(
-          getUserFacingError(err, 'No pudimos cargar tus preguntas. Intenta nuevamente en unos momentos.'),
-        );
+        if (requestId === latestRequestIdRef.current) {
+          setErrorMessage(
+            getUserFacingError(
+              err,
+              'No pudimos cargar tus preguntas. Intenta nuevamente en unos momentos.',
+            ),
+          );
+        }
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (requestId === latestRequestIdRef.current) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
-    [statusFilter, categoryFilter],
+    [statusFilter, categoryFilter, frequencyFilter],
   );
 
   useEffect(() => {
@@ -90,14 +104,41 @@ export const MyQuestions: React.FC = () => {
 
   const filteredQuestions = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    if (!query) return questions;
-    return questions.filter(
-      (q) =>
-        q.question.toLowerCase().includes(query) ||
-        q.category_name.toLowerCase().includes(query) ||
-        q.frequency_name.toLowerCase().includes(query),
-    );
-  }, [questions, searchTerm]);
+    const parsedCategoryId = categoryFilter ? Number(categoryFilter) : null;
+    const parsedFrequencyId = frequencyFilter ? Number(frequencyFilter) : null;
+    const normalizedStatus = statusFilter.trim().toLowerCase();
+
+    return questions.filter((q) => {
+      if (parsedCategoryId && Number(q.category_id) !== parsedCategoryId) {
+        return false;
+      }
+
+      if (parsedFrequencyId && Number(q.frequency_id) !== parsedFrequencyId) {
+        return false;
+      }
+
+      if (normalizedStatus) {
+        const isAnswered =
+          q.status?.toLowerCase() === 'answered' || Number(q.answers_count) > 0;
+        if (normalizedStatus === 'answered' && !isAnswered) {
+          return false;
+        }
+        if (normalizedStatus === 'pending' && isAnswered) {
+          return false;
+        }
+      }
+
+      if (query) {
+        return (
+          q.question.toLowerCase().includes(query) ||
+          q.category_name.toLowerCase().includes(query) ||
+          q.frequency_name.toLowerCase().includes(query)
+        );
+      }
+
+      return true;
+    });
+  }, [questions, searchTerm, categoryFilter, frequencyFilter, statusFilter]);
 
   const answeredCount = useMemo(
     () =>
@@ -205,6 +246,20 @@ export const MyQuestions: React.FC = () => {
         </select>
 
         <select
+          value={frequencyFilter}
+          onChange={(e) => setFrequencyFilter(e.target.value)}
+          className={styles.filterSelect}
+          aria-label="Filtrar por frecuencia"
+        >
+          <option value="">Todas las frecuencias</option>
+          {frequencies.map((freq) => (
+            <option key={freq.id} value={freq.id}>
+              {freq.name}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className={styles.filterSelect}
@@ -233,11 +288,11 @@ export const MyQuestions: React.FC = () => {
           <MessageSquare size={32} className={styles.emptyIcon} aria-hidden="true" />
           <h2 className={styles.emptyTitle}>Aún no tienes preguntas registradas</h2>
           <p className={styles.emptyText}>
-            {searchTerm || categoryFilter || statusFilter
+            {searchTerm || categoryFilter || frequencyFilter || statusFilter
               ? 'No hay resultados con los filtros seleccionados. Prueba limpiarlos.'
               : 'Haz clic en "Nueva Pregunta" para enviar tu primera consulta.'}
           </p>
-          {!searchTerm && !categoryFilter && !statusFilter && (
+          {!searchTerm && !categoryFilter && !frequencyFilter && !statusFilter && (
             <button
               type="button"
               className={styles.newQuestionButton}
