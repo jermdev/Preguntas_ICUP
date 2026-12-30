@@ -2,6 +2,7 @@ import React from 'react';
 import { CalendarDays, EyeOff, MessageSquare, User } from 'lucide-react';
 import type { ProxyQuestion } from '../../types/proxy.types';
 import { formatQuestionDate } from '../../utils/formatDate';
+import { esPreguntaRespondida } from '../../../shared/estadosPregunta';
 import styles from './ProxyQuestionCard.module.css';
 
 export interface ProxyQuestionCardProps {
@@ -12,8 +13,7 @@ export interface ProxyQuestionCardProps {
 
 export const ProxyQuestionCard = React.memo<ProxyQuestionCardProps>(
   ({ question, showAuthor = false, onSelect }) => {
-    const isAnswered =
-      question.status?.toLowerCase() === 'answered' || question.answers_count > 0;
+    const isAnswered = esPreguntaRespondida(question);
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>): void => {
       if (event.key === 'Enter' || event.key === ' ') {

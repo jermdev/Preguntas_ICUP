@@ -10,7 +10,6 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: var(--line-height-normal);
-  color-scheme: light dark;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -57,6 +56,11 @@ select,
 textarea {
   font-family: inherit;
   font-size: inherit;
+}
+
+select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 /* Accesibilidad: Focus visible unificado */

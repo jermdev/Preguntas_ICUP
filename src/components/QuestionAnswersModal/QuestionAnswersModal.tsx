@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { AnswerItem, ProxyQuestion } from '../../types/proxy.types';
 import { formatQuestionDate } from '../../utils/formatDate';
 import { getUserFacingError } from '../../utils/userFacingError';
+import { esPreguntaRespondida } from '../../../shared/estadosPregunta';
 import styles from './QuestionAnswersModal.module.css';
 
 export interface QuestionAnswersModalProps {
@@ -177,8 +178,7 @@ export const QuestionAnswersModal: React.FC<QuestionAnswersModalProps> = ({
     }
   };
 
-  const statusNormalized = question.status?.toLowerCase() ?? 'pending';
-  const isAnswered = statusNormalized === 'answered' || answers.length > 0;
+  const isAnswered = esPreguntaRespondida(question) || answers.length > 0;
 
   return (
     <div className={styles.backdrop} onClick={handleBackdropClick} role="presentation">

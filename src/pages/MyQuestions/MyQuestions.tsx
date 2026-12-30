@@ -14,6 +14,7 @@ import { QuestionAnswersModal } from '../../components/QuestionAnswersModal';
 import { proxyApi } from '../../services/proxyApi';
 import type { CatalogItem, ProxyQuestion } from '../../types/proxy.types';
 import { getUserFacingError } from '../../utils/userFacingError';
+import { coincideFiltroEstado, esPreguntaRespondida } from '../../../shared/estadosPregunta';
 import styles from '../../styles/QuestionsBoard.module.css';
 
 export const MyQuestions: React.FC = () => {
@@ -117,15 +118,8 @@ export const MyQuestions: React.FC = () => {
         return false;
       }
 
-      if (normalizedStatus) {
-        const isAnswered =
-          q.status?.toLowerCase() === 'answered' || Number(q.answers_count) > 0;
-        if (normalizedStatus === 'answered' && !isAnswered) {
-          return false;
-        }
-        if (normalizedStatus === 'pending' && isAnswered) {
-          return false;
-        }
+      if (normalizedStatus && !coincideFiltroEstado(q, normalizedStatus)) {
+        return false;
       }
 
       if (query) {
@@ -141,10 +135,7 @@ export const MyQuestions: React.FC = () => {
   }, [questions, searchTerm, categoryFilter, frequencyFilter, statusFilter]);
 
   const answeredCount = useMemo(
-    () =>
-      questions.filter(
-        (q) => q.status?.toLowerCase() === 'answered' || q.answers_count > 0,
-      ).length,
+    () => questions.filter((q) => esPreguntaRespondida(q)).length,
     [questions],
   );
 

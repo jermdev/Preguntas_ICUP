@@ -1,5 +1,6 @@
 import type { ProxyResult, SupabaseProxyConfig } from '../types.ts';
 import { MENSAJES_ERROR_USUARIO } from '../../shared/mensajesError.ts';
+import { coincideFiltroEstado } from '../../shared/estadosPregunta.ts';
 import { asCleanString } from './helpers.ts';
 import {
   createErrorResult,
@@ -44,11 +45,6 @@ export interface GetQuestionsFilters {
   frequencyId?: number | null;
 }
 
-function esPreguntaRespondida(item: { status?: string; answers_count?: number }): boolean {
-  const status = typeof item.status === 'string' ? item.status.trim().toLowerCase() : '';
-  return status === 'answered' || Number(item.answers_count) > 0;
-}
-
 function filtrarPreguntas<
   T extends {
     status: string;
@@ -73,24 +69,10 @@ function filtrarPreguntas<
   }
 
   return items.filter((item) => {
-    if (normalizedStatus) {
-      if (normalizedStatus === 'answered' && !esPreguntaRespondida(item)) {
-        return false;
-      }
-      if (normalizedStatus === 'pending' && esPreguntaRespondida(item)) {
-        return false;
-      }
-      if (
-        normalizedStatus !== 'answered' &&
-        normalizedStatus !== 'pending' &&
-        (typeof item.status === 'string' ? item.status.trim().toLowerCase() : '') !==
-          normalizedStatus
-      ) {
-        return false;
-      }
+    if (normalizedStatus && !coincideFiltroEstado(item, normalizedStatus)) {
+      return false;
     }
-    console.log(item.status);
-    
+
     if (hasCategoryFilter && Number(item.category_id) !== filters.categoryId) {
       return false;
     }
@@ -136,9 +118,6 @@ export async function listarPreguntasRpc(
     const supabase = createProxyClient(config, accessToken);
     const params: Record<string, unknown> = {};
 
-    if (typeof filters.status === 'string' && filters.status.trim() !== '') {
-      params.p_status = filters.status.trim();
-    }
     if (typeof filters.categoryId === 'number' && Number.isInteger(filters.categoryId)) {
       params.p_category_id = filters.categoryId;
     }
@@ -171,9 +150,6 @@ export async function listarMisPreguntasRpc(
     const supabase = createProxyClient(config, accessToken);
     const params: Record<string, unknown> = {};
 
-    if (typeof filters.status === 'string' && filters.status.trim() !== '') {
-      params.p_status = filters.status.trim();
-    }
     if (typeof filters.categoryId === 'number' && Number.isInteger(filters.categoryId)) {
       params.p_category_id = filters.categoryId;
     }
